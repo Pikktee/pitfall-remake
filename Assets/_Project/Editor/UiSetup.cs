@@ -94,10 +94,17 @@ namespace Pitfall.EditorTools
             rt.anchoredPosition = anchoredPos;
             rt.sizeDelta = size;
 
+            // Holzschild-Optik (passend zum Spiel-Thema) statt flacher Farbfläche.
             var img = go.AddComponent<Image>();
-            img.color = new Color(0.2f, 0.5f, 0.32f, 0.95f);
+            img.sprite = PlaceholderArt.Sign();
+            img.type = Image.Type.Simple;
+            img.color = Color.white;
             var button = go.AddComponent<Button>();
             button.targetGraphic = img;
+            var colors = button.colors;
+            colors.highlightedColor = new Color(1.15f, 1.1f, 0.95f); // leicht aufgehellt beim Hover
+            colors.pressedColor = new Color(0.8f, 0.75f, 0.65f);
+            button.colors = colors;
 
             var txtGo = new GameObject("Text");
             txtGo.transform.SetParent(go.transform, false);
@@ -109,9 +116,13 @@ namespace Pitfall.EditorTools
             var txt = txtGo.AddComponent<Text>();
             txt.font = font;
             txt.text = label;
-            txt.fontSize = 32;
+            txt.fontSize = 34;
+            txt.fontStyle = FontStyle.Bold;
             txt.alignment = TextAnchor.MiddleCenter;
-            txt.color = Color.white;
+            txt.color = new Color(1f, 0.96f, 0.85f);
+            var outline = txtGo.AddComponent<Outline>();
+            outline.effectColor = new Color(0.10f, 0.07f, 0.03f, 0.95f);
+            outline.effectDistance = new Vector2(2f, -2f);
 
             return button;
         }

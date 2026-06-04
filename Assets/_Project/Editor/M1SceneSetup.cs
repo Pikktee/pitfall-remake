@@ -89,7 +89,7 @@ namespace Pitfall.EditorTools
         }
 
         internal static void CreatePlatform(Transform parent, Sprite square, int groundLayer,
-            string name, Vector2 center, Vector2 size)
+            string name, Vector2 center, Vector2 size, Sprite sprite = null)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent);
@@ -98,8 +98,8 @@ namespace Pitfall.EditorTools
             go.layer = groundLayer;
 
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = square;
-            sr.color = new Color(0.35f, 0.45f, 0.35f);
+            sr.sprite = sprite != null ? sprite : PlaceholderArt.GroundTile(); // Default: Gras-Oberkante + Erde
+            sr.color = Color.white;
 
             go.AddComponent<BoxCollider2D>();
         }
@@ -111,8 +111,8 @@ namespace Pitfall.EditorTools
             player.transform.position = new Vector3(0f, 1f, 0f);
 
             var sr = player.AddComponent<SpriteRenderer>();
-            sr.sprite = square;
-            sr.color = new Color(0.9f, 0.55f, 0.2f);
+            sr.sprite = PlaceholderArt.Player();
+            sr.color = Color.white;
             sr.sortingOrder = 10;
 
             var rb = player.AddComponent<Rigidbody2D>();

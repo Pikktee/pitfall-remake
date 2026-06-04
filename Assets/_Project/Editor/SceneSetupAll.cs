@@ -9,13 +9,16 @@ namespace Pitfall.EditorTools
         [MenuItem("Tools/Pitfall/Setup All Scenes")]
         public static void Build()
         {
+            // Mechanik-Playgrounds (Entwickler-Referenz)
             M1SceneSetup.Build();
             M2SceneSetup.Build();
             M3SceneSetup.Build();
             M4SceneSetup.Build();
             M5SceneSetup.Build();
             M6SceneSetup.Build();
-            Level1Setup.Build();
+            // Die 10 echten Spiel-Level (Level1 … Level10)
+            LevelsSetup.BuildAll();
+            // Hauptmenü als Build-Index 0 (Startszene)
             MainMenuSetup.Build();
             Debug.Log("[SceneSetupAll] Alle Szenen neu erstellt.");
         }

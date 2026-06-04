@@ -8,94 +8,86 @@ using Object = UnityEngine.Object;
 namespace Pitfall.EditorTools
 {
     /// <summary>
-    /// Wiederverwendbares visuelles Polish für Szenen: Parallax-Hintergrund
-    /// (mehrere Ebenen mit unterschiedlichem Tempo) und URP-2D-Beleuchtung
-    /// (Global-Light + Akzent-Punktlichter). Die Welt-Sprites bekommen dabei ein
-    /// 2D-„Sprite-Lit"-Material, damit die Lichter sie überhaupt beeinflussen.
-    /// Platzhalter-Optik aus dem Square-Sprite – später durch echte Art ersetzbar.
+    /// Wiederverwendbares visuelles Polish: ein mehrlagiger Dschungel-Parallax-
+    /// Hintergrund (Himmel-Verlauf, Sonne/Mond, ferne Berge, Nebel, Baumkronen,
+    /// Bäume, Büsche, Vordergrund-Laub, nachts Glühwürmchen) und URP-2D-Beleuchtung
+    /// (Global-Light je Tageszeit + Akzent-Punktlichter mit Flackern/Glühen).
+    /// Welt-Sprites bekommen ein 2D-„Sprite-Lit"-Material, damit die Lichter wirken;
+    /// der Hintergrund wird <b>nach</b> <see cref="ApplyLighting"/> erzeugt und bleibt
+    /// dadurch unbeleuchtet/hell. Alle Sprites stammen aus <see cref="PlaceholderArt"/>.
     /// </summary>
     internal static class VisualSetup
     {
         private const string LitMaterialPath = "Assets/_Project/Art/SpriteLit.mat";
 
-        // ---------- Parallax ----------
+        // ---------- Tageszeit-Themen ----------
 
-        internal static void CreateParallaxBackground(Sprite square)
+        internal struct Theme
         {
-            var root = new GameObject("Background");
-
-            CreateSkyLayer(root.transform, square, "Sky", factor: 0.9f, order: -30,
-                color: new Color(0.45f, 0.68f, 0.85f),
-                size: new Vector2(220f, 60f), pos: new Vector2(0f, 8f));
-
-            CreateScatterLayer(root.transform, square, "FarHills", factor: 0.6f, order: -20,
-                color: new Color(0.22f, 0.38f, 0.24f), blockSize: new Vector2(10f, 6f),
-                baseY: -1f, spacing: 9f, seed: 1);
-
-            CreateScatterLayer(root.transform, square, "NearBushes", factor: 0.32f, order: -10,
-                color: new Color(0.14f, 0.28f, 0.16f), blockSize: new Vector2(4f, 3f),
-                baseY: -1.5f, spacing: 5f, seed: 2);
+            public string Id;
+            public Color SkyTop;
+            public Color SkyBottom;
+            public Color SunMoon;
+            public Color GlobalColor;
+            public float GlobalIntensity;
+            public bool Night;
         }
 
-        private static void CreateSkyLayer(Transform parent, Sprite square, string name,
-            float factor, int order, Color color, Vector2 size, Vector2 pos)
+        internal static Theme Day => new Theme
         {
-            var layer = new GameObject(name);
-            layer.transform.SetParent(parent);
-            layer.transform.position = pos;
-            AddParallax(layer, factor);
+            Id = "day",
+            SkyTop = new Color(0.49f, 0.78f, 0.89f),
+            SkyBottom = new Color(0.75f, 0.90f, 0.94f),
+            SunMoon = new Color(1f, 0.95f, 0.75f),
+            GlobalColor = new Color(1f, 0.97f, 0.90f),
+            GlobalIntensity = 0.95f,
+            Night = false,
+        };
 
-            var sr = layer.AddComponent<SpriteRenderer>();
-            sr.sprite = square;
-            sr.color = color;
-            sr.sortingOrder = order;
-            layer.transform.localScale = new Vector3(size.x, size.y, 1f);
-        }
-
-        private static void CreateScatterLayer(Transform parent, Sprite square, string name,
-            float factor, int order, Color color, Vector2 blockSize, float baseY, float spacing, int seed)
+        internal static Theme Dusk => new Theme
         {
-            var layer = new GameObject(name);
-            layer.transform.SetParent(parent);
-            AddParallax(layer, factor);
+            Id = "dusk",
+            SkyTop = new Color(0.16f, 0.18f, 0.33f),
+            SkyBottom = new Color(0.88f, 0.54f, 0.36f),
+            SunMoon = new Color(1f, 0.72f, 0.42f),
+            GlobalColor = new Color(1f, 0.85f, 0.63f),
+            GlobalIntensity = 0.72f,
+            Night = false,
+        };
 
-            int count = Mathf.CeilToInt(220f / spacing);
-            float startX = -110f;
-            for (int i = 0; i < count; i++)
+        internal static Theme Night => new Theme
+        {
+            Id = "night",
+            SkyTop = new Color(0.09f, 0.13f, 0.22f),
+            SkyBottom = new Color(0.18f, 0.23f, 0.33f),
+            SunMoon = new Color(0.87f, 0.90f, 0.94f),
+            GlobalColor = new Color(0.46f, 0.55f, 0.72f),
+            GlobalIntensity = 0.48f,
+            Night = true,
+        };
+
+        internal static Theme ThemeFor(int levelNumber)
+        {
+            switch (levelNumber)
             {
-                float x = startX + i * spacing;
-                // Deterministische Höhenvariation (kein Random -> reproduzierbare Szene).
-                float h = blockSize.y * (0.7f + 0.3f * Mathf.Abs(Mathf.Sin(i * 1.3f + seed)));
-
-                var go = new GameObject($"{name}_{i}");
-                go.transform.SetParent(layer.transform);
-                go.transform.localPosition = new Vector3(x, baseY + h * 0.5f, 0f);
-                go.transform.localScale = new Vector3(blockSize.x, h, 1f);
-
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = square;
-                sr.color = color;
-                sr.sortingOrder = order;
+                case 4:
+                case 9: return Dusk;
+                case 7:
+                case 10: return Night;
+                default: return Day;
             }
-        }
-
-        private static void AddParallax(GameObject go, float factor)
-        {
-            var layer = go.AddComponent<ParallaxLayer>();
-            var so = new SerializedObject(layer);
-            so.FindProperty("parallaxFactor").floatValue = factor;
-            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---------- 2D-Beleuchtung ----------
 
+        internal enum LightFx { None, Flicker, Pulse }
+
         /// <summary>
-        /// Setzt allen aktuell vorhandenen Welt-Sprites ein 2D-Lit-Material und legt
-        /// ein Global-Light plus die übergebenen Akzent-Punktlichter an. <b>Vor</b>
-        /// dem Erzeugen des Parallax-Hintergrunds aufrufen, damit dieser unbeleuchtet
-        /// (hell) bleibt.
+        /// Setzt allen aktuell vorhandenen Welt-Sprites das 2D-Lit-Material und legt
+        /// das Global-Light der Tageszeit an. <b>Vor</b> dem Parallax-Hintergrund
+        /// aufrufen (der bleibt dann unbeleuchtet/hell).
         /// </summary>
-        internal static void ApplyLighting(float globalIntensity, params (string name, Vector2 pos, Color color, float intensity, float radius)[] accents)
+        internal static void ApplyLighting(Theme theme)
         {
             Material lit = GetOrCreateLitMaterial();
             if (lit != null)
@@ -108,21 +100,16 @@ namespace Pitfall.EditorTools
                 Debug.LogWarning("[VisualSetup] 2D-Lit-Shader nicht gefunden – Sprites bleiben unbeleuchtet.");
             }
 
-            CreateGlobalLight("GlobalLight2D", new Color(1f, 0.97f, 0.9f), globalIntensity);
-            foreach (var a in accents)
-                CreatePointLight(a.name, a.pos, a.color, a.intensity, a.radius);
-        }
-
-        private static void CreateGlobalLight(string name, Color color, float intensity)
-        {
-            var go = new GameObject(name);
+            var go = new GameObject("GlobalLight2D");
             var light = go.AddComponent<Light2D>();
             light.lightType = Light2D.LightType.Global;
-            light.color = color;
-            light.intensity = intensity;
+            light.color = theme.GlobalColor;
+            light.intensity = theme.GlobalIntensity;
         }
 
-        private static void CreatePointLight(string name, Vector2 pos, Color color, float intensity, float outerRadius)
+        /// <summary>Akzent-Punktlicht (optional flackernd/glühend) – z. B. Feuer, Schatz, Ziel.</summary>
+        internal static Light2D AddPointLight(string name, Vector2 pos, Color color,
+            float intensity, float radius, LightFx fx = LightFx.None)
         {
             var go = new GameObject(name);
             go.transform.position = pos;
@@ -130,8 +117,164 @@ namespace Pitfall.EditorTools
             light.lightType = Light2D.LightType.Point;
             light.color = color;
             light.intensity = intensity;
-            light.pointLightOuterRadius = outerRadius;
-            light.pointLightInnerRadius = outerRadius * 0.3f;
+            light.pointLightOuterRadius = radius;
+            light.pointLightInnerRadius = radius * 0.3f;
+
+            if (fx == LightFx.Flicker)
+                go.AddComponent<LightFlicker>();
+            else if (fx == LightFx.Pulse)
+                go.AddComponent<GlowPulse>();
+            return light;
+        }
+
+        // ---------- Parallax ----------
+
+        /// <summary>
+        /// Baut den geschichteten Dschungel-Hintergrund über die Levelbreite
+        /// [<paramref name="minX"/>, <paramref name="maxX"/>].
+        /// </summary>
+        internal static void CreateParallaxBackground(Theme theme, float minX, float maxX)
+        {
+            var root = new GameObject("Background").transform;
+            float centerX = (minX + maxX) * 0.5f;
+            float width = (maxX - minX) + 240f;
+
+            // Himmel-Verlauf (bewegt mit Kamera -> deckt immer).
+            var sky = NewLayer(root, "Sky", 1.0f);
+            sky.transform.position = new Vector3(centerX, 6f, 0f);
+            var skySr = sky.AddComponent<SpriteRenderer>();
+            skySr.sprite = PlaceholderArt.SkyGradient(theme.Id, theme.SkyTop, theme.SkyBottom);
+            skySr.sortingOrder = -60;
+            sky.transform.localScale = new Vector3(width, 40f, 1f);
+
+            // Sonne / Mond
+            var sun = NewLayer(root, theme.Night ? "Moon" : "Sun", 0.95f);
+            sun.transform.position = new Vector3(centerX + 10f, 13f, 0f);
+            var sunSr = sun.AddComponent<SpriteRenderer>();
+            sunSr.sprite = PlaceholderArt.Disc();
+            sunSr.color = theme.SunMoon;
+            sunSr.sortingOrder = -58;
+            sun.transform.localScale = new Vector3(4.5f, 4.5f, 1f);
+
+            // Ferne Berge
+            TileBlobs(root, "FarMountains", 0.82f, -52, new Color(0.24f, 0.36f, 0.29f, 0.95f),
+                minX, maxX, spacing: 16f, baseY: -2.5f, scaleX: 12f, scaleY: 6f, seed: 1);
+            // Nebelband
+            TileBlobs(root, "Fog", 0.70f, -48, new Color(0.62f, 0.69f, 0.75f, 0.30f),
+                minX, maxX, spacing: 20f, baseY: 1.5f, scaleX: 14f, scaleY: 3f, seed: 2);
+            // Ferne Baumkronen
+            TileBlobs(root, "FarCanopy", 0.55f, -42, new Color(0.18f, 0.42f, 0.24f, 0.95f),
+                minX, maxX, spacing: 11f, baseY: 0.5f, scaleX: 7f, scaleY: 4f, seed: 3);
+            // Mittlere Bäume
+            TileTrees(root, "MidTrees", 0.40f, -32, new Color(0.12f, 0.30f, 0.17f),
+                minX, maxX, spacing: 15f, baseY: -1.5f, scale: 1.4f, seed: 4);
+            // Nahe Büsche
+            TileBlobs(root, "NearBushes", 0.20f, -10, new Color(0.11f, 0.27f, 0.15f),
+                minX, maxX, spacing: 6f, baseY: -1.5f, scaleX: 4f, scaleY: 2.5f, seed: 5);
+            // Vordergrund-Laub (vor dem Spieler, sparsam, rahmt nur)
+            TileLeaves(root, minX, maxX);
+
+            if (theme.Night)
+                CreateFireflies(root, minX, maxX);
+        }
+
+        private static GameObject NewLayer(Transform parent, string name, float factor)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            var layer = go.AddComponent<ParallaxLayer>();
+            var so = new SerializedObject(layer);
+            so.FindProperty("parallaxFactor").floatValue = factor;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return go;
+        }
+
+        private static void TileBlobs(Transform parent, string name, float factor, int order, Color color,
+            float minX, float maxX, float spacing, float baseY, float scaleX, float scaleY, int seed)
+        {
+            var layer = NewLayer(parent, name, factor).transform;
+            for (float x = minX - 30f; x <= maxX + 30f; x += spacing)
+            {
+                float jitter = (PixelCanvas.Hash01(Mathf.RoundToInt(x), 0, seed) - 0.5f) * spacing * 0.6f;
+                float hMul = 0.75f + 0.5f * PixelCanvas.Hash01(Mathf.RoundToInt(x), 1, seed);
+                var go = new GameObject($"{name}_x{Mathf.RoundToInt(x)}");
+                go.transform.SetParent(layer);
+                go.transform.position = new Vector3(x + jitter, baseY, 0f);
+                go.transform.localScale = new Vector3(scaleX, scaleY * hMul, 1f);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = PlaceholderArt.Blob();
+                sr.color = color;
+                sr.sortingOrder = order;
+            }
+        }
+
+        private static void TileTrees(Transform parent, string name, float factor, int order, Color color,
+            float minX, float maxX, float spacing, float baseY, float scale, int seed)
+        {
+            var layer = NewLayer(parent, name, factor).transform;
+            for (float x = minX - 20f; x <= maxX + 20f; x += spacing)
+            {
+                float jitter = (PixelCanvas.Hash01(Mathf.RoundToInt(x), 0, seed) - 0.5f) * spacing * 0.5f;
+                float s = scale * (0.85f + 0.4f * PixelCanvas.Hash01(Mathf.RoundToInt(x), 2, seed));
+                var go = new GameObject($"{name}_x{Mathf.RoundToInt(x)}");
+                go.transform.SetParent(layer);
+                go.transform.position = new Vector3(x + jitter, baseY, 0f);
+                go.transform.localScale = new Vector3(s, s, 1f);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = PlaceholderArt.Tree();
+                sr.color = color;
+                sr.sortingOrder = order;
+            }
+        }
+
+        private static void TileLeaves(Transform parent, float minX, float maxX)
+        {
+            // Nur hängendes Laub OBEN (rahmt die Szene), hoch genug + halbtransparent,
+            // damit es die Lauf-/Sprunglinie des Spielers nie verdeckt.
+            var layer = NewLayer(parent, "ForegroundLeaves", 0.08f).transform;
+            var color = new Color(0.06f, 0.16f, 0.10f, 0.55f);
+            int i = 0;
+            for (float x = minX; x <= maxX; x += 20f)
+            {
+                var go = new GameObject($"Leaf_{i}");
+                go.transform.SetParent(layer);
+                go.transform.position = new Vector3(x, 10.5f, 0f);
+                go.transform.localScale = new Vector3(3f, -3f, 1f); // gespiegelt -> hängt herab
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = PlaceholderArt.Leaf();
+                sr.color = color;
+                sr.sortingOrder = 50;
+                i++;
+            }
+        }
+
+        private static void CreateFireflies(Transform parent, float minX, float maxX)
+        {
+            var layer = new GameObject("Fireflies");
+            layer.transform.SetParent(parent);
+            int count = Mathf.Clamp(Mathf.RoundToInt((maxX - minX) / 30f), 3, 10);
+            for (int i = 0; i < count; i++)
+            {
+                float x = Mathf.Lerp(minX, maxX, (i + 0.5f) / count);
+                float y = 1.5f + PixelCanvas.Hash01(i, 9, 6) * 4f;
+                var go = new GameObject($"Firefly_{i}");
+                go.transform.SetParent(layer.transform);
+                go.transform.position = new Vector3(x, y, 0f);
+                go.transform.localScale = Vector3.one * 0.18f;
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = PlaceholderArt.Disc();
+                sr.color = new Color(1f, 0.92f, 0.6f);
+                sr.sortingOrder = 15;
+                var light = go.AddComponent<Light2D>();
+                light.lightType = Light2D.LightType.Point;
+                light.color = new Color(1f, 0.92f, 0.6f);
+                light.intensity = 0.4f;
+                light.pointLightOuterRadius = 1.2f;
+                var w = go.AddComponent<FireflyWander>();
+                var so = new SerializedObject(w);
+                so.FindProperty("phase").floatValue = i * 1.3f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         private static Material GetOrCreateLitMaterial()

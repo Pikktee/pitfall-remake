@@ -21,6 +21,13 @@ namespace Pitfall.Core
         public int TotalTreasures { get; }
         public int TreasuresCollected { get; private set; }
 
+        /// <summary>
+        /// Wenn true (Standard), gewinnt das Einsammeln ALLER Schätze die Runde
+        /// (Playground-Verhalten M5/M6). Bei echten Levels mit Levelziel auf false
+        /// setzen – dann sind Schätze nur Bonus-Punkte und das Ziel entscheidet.
+        /// </summary>
+        public bool WinOnAllTreasures { get; set; } = true;
+
         public bool IsWon { get; private set; }
         public bool IsGameOver => Lives <= 0 || _timeUp;
         /// <summary>True, sobald die Runde entschieden ist (gewonnen oder verloren).</summary>
@@ -78,6 +85,18 @@ namespace Pitfall.Core
             ScoreChanged?.Invoke(Score);
         }
 
+        /// <summary>
+        /// Schreibt Extra-Leben gut (Power-Up). Nur während die Runde läuft; eine
+        /// bereits entschiedene Runde lässt sich nicht "auffüllen".
+        /// </summary>
+        public void AddLife(int amount = 1)
+        {
+            if (IsEnded || amount <= 0)
+                return;
+            Lives += amount;
+            LivesChanged?.Invoke(Lives);
+        }
+
         /// <summary>Sammelt einen Schatz: Punkte gutschreiben, Zähler erhöhen, ggf. Win auslösen.</summary>
         public void CollectTreasure(int points)
         {
@@ -88,7 +107,7 @@ namespace Pitfall.Core
             TreasuresCollected++;
             TreasuresChanged?.Invoke(TreasuresCollected, TotalTreasures);
 
-            if (TotalTreasures > 0 && TreasuresCollected >= TotalTreasures)
+            if (WinOnAllTreasures && TotalTreasures > 0 && TreasuresCollected >= TotalTreasures)
             {
                 IsWon = true;
                 Won?.Invoke();

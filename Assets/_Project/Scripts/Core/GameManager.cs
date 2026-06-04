@@ -37,7 +37,15 @@ namespace Pitfall.Core
             foreach (var treasure in treasures)
                 treasure.Collected += OnTreasureCollected;
 
-            foreach (var exit in FindObjectsByType<LevelExit>(FindObjectsSortMode.None))
+            foreach (var life in FindObjectsByType<ExtraLife>(FindObjectsSortMode.None))
+                life.Collected += OnExtraLifeCollected;
+
+            var exits = FindObjectsByType<LevelExit>(FindObjectsSortMode.None);
+            // Echtes Level mit Ziel: Schätze sind nur Bonus, das Ziel entscheidet
+            // (sonst würde der letzte eingesammelte Schatz das Level vorzeitig beenden).
+            if (exits.Length > 0)
+                _session.WinOnAllTreasures = false;
+            foreach (var exit in exits)
                 exit.Reached += () => _session.ReachGoal();
 
             _session.LivesChanged += lives => Debug.Log($"[GameManager] Leben: {lives}");
@@ -65,6 +73,12 @@ namespace Pitfall.Core
         private void OnTreasureCollected(Treasure treasure)
         {
             _session.CollectTreasure(treasure.Points);
+        }
+
+        private void OnExtraLifeCollected(ExtraLife life)
+        {
+            _session.AddLife(life.Lives);
+            _session.AddScore(life.Points);
         }
 
         private void HandlePlayerDied()

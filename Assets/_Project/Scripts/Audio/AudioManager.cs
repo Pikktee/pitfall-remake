@@ -27,9 +27,11 @@ namespace Pitfall.Audio
         [SerializeField] private AudioClip swing;
         [SerializeField] private AudioClip win;
         [SerializeField] private AudioClip gameOver;
+        [SerializeField] private AudioClip extraLife;
 
         private GameSession _session;
         private int _lastTreasures;
+        private int _lastLives;
 
         private void Start()
         {
@@ -47,7 +49,9 @@ namespace Pitfall.Audio
             if (_session != null)
             {
                 _lastTreasures = _session.TreasuresCollected;
+                _lastLives = _session.Lives;
                 _session.TreasuresChanged += OnTreasuresChanged;
+                _session.LivesChanged += OnLivesChanged;
                 _session.Won += OnWon;
                 _session.GameOver += OnGameOver;
             }
@@ -60,6 +64,7 @@ namespace Pitfall.Audio
             if (_session != null)
             {
                 _session.TreasuresChanged -= OnTreasuresChanged;
+                _session.LivesChanged -= OnLivesChanged;
                 _session.Won -= OnWon;
                 _session.GameOver -= OnGameOver;
             }
@@ -82,6 +87,13 @@ namespace Pitfall.Audio
             _lastTreasures = collected;
         }
 
+        private void OnLivesChanged(int lives)
+        {
+            if (lives > _lastLives)
+                Play(extraLife); // Extra-Leben eingesammelt
+            _lastLives = lives;
+        }
+
         private void OnWon() => Play(win);
         private void OnGameOver() => Play(gameOver);
 
@@ -100,7 +112,7 @@ namespace Pitfall.Audio
         public void EditorSetup(AudioSource musicSrc, AudioSource sfxSrc,
             PlayerController playerController, GameManager gm,
             AudioClip musicClip, AudioClip jumpClip, AudioClip collectClip, AudioClip deathClip,
-            AudioClip swingClip, AudioClip winClip, AudioClip gameOverClip)
+            AudioClip swingClip, AudioClip winClip, AudioClip gameOverClip, AudioClip extraLifeClip)
         {
             musicSource = musicSrc;
             sfxSource = sfxSrc;
@@ -113,6 +125,7 @@ namespace Pitfall.Audio
             swing = swingClip;
             win = winClip;
             gameOver = gameOverClip;
+            extraLife = extraLifeClip;
         }
 #endif
     }
