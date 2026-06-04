@@ -289,7 +289,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2db7f720c65fa4f37b9ff28f12209641, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Pitfall.Gameplay::Pitfall.Player.PlayerController
-  config: {fileID: 0}
+  config: {fileID: 11400000, guid: 03b84f63ccf9746e1b59bb82fb81bcb1, type: 2}
   groundCheck: {fileID: 82845127}
   groundCheckRadius: 0.15
   groundLayer:

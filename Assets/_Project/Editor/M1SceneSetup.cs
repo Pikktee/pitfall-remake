@@ -171,7 +171,10 @@ namespace Pitfall.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
             var config = ScriptableObject.CreateInstance<PlayerMovementConfig>();
             AssetDatabase.CreateAsset(config, ConfigPath);
-            return config;
+            // GUID flushen und kanonische Referenz laden, sonst serialisiert die
+            // Szenen-Referenz auf das frische Asset als fileID 0 (null).
+            AssetDatabase.SaveAssets();
+            return AssetDatabase.LoadAssetAtPath<PlayerMovementConfig>(ConfigPath);
         }
 
         private static int EnsureLayer(string layerName)
