@@ -1,0 +1,142 @@
+using Pitfall.InputControls;
+using UnityEngine;
+
+namespace Pitfall.Player
+{
+    /// <summary>
+    /// Verbindet Eingabe, Physik und State-Maschine. Liest Input über den
+    /// generierten <see cref="GameInput"/>-Wrapper, ermittelt Bodenkontakt und
+    /// treibt die <see cref="PlayerStateMachine"/> an. Die eigentliche
+    /// Bewegungs-/Übergangslogik liegt in den States.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody2D))]
+    public class PlayerController : MonoBehaviour, IPlayerContext
+    {
+        [Header("Konfiguration")]
+        [SerializeField] private PlayerMovementConfig config;
+
+        [Header("Boden-Check")]
+        [SerializeField] private Transform groundCheck;
+        [SerializeField] private float groundCheckRadius = 0.15f;
+        [SerializeField] private LayerMask groundLayer = ~0;
+
+        private Rigidbody2D _rb;
+        private GameInput _input;
+        private PlayerStateMachine _machine;
+
+        private float _moveInput;
+        private bool _jumpHeld;
+        private float _jumpBufferCounter;
+        private float _timeSinceGrounded;
+        private bool _isGrounded;
+        private int _facing = 1;
+
+        public PlayerStateMachine Machine => _machine;
+
+        // ---- IPlayerContext ----
+        public PlayerMovementConfig Config => config;
+        public Vector2 Velocity => _rb.linearVelocity;
+        public bool IsGrounded => _isGrounded;
+        public float MoveInput => _moveInput;
+        public bool JumpBuffered => _jumpBufferCounter > 0f;
+        public bool JumpHeld => _jumpHeld;
+        public float TimeSinceGrounded => _timeSinceGrounded;
+        public void ConsumeJumpBuffer() => _jumpBufferCounter = 0f;
+        public void SetVelocity(Vector2 velocity) => _rb.linearVelocity = velocity;
+        public void SetVelocityX(float x) => _rb.linearVelocity = new Vector2(x, _rb.linearVelocity.y);
+        public void SetVelocityY(float y) => _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, y);
+
+        private void Awake()
+        {
+            _rb = GetComponent<Rigidbody2D>();
+            _rb.freezeRotation = true;
+            _rb.gravityScale = config != null ? config.baseGravityScale : 1f;
+
+            _input = new GameInput();
+            _machine = PlayerStateMachine.CreateDefault(this);
+        }
+
+        private void OnEnable() => _input?.Player.Enable();
+        private void OnDisable() => _input?.Player.Disable();
+        private void OnDestroy() => _input?.Dispose();
+
+        private void Start()
+        {
+            _machine.Start(PlayerStateId.Idle);
+        }
+
+        private void Update()
+        {
+            ReadInput();
+            UpdateFacing();
+            _machine.Tick(Time.deltaTime);
+        }
+
+        private void FixedUpdate()
+        {
+            UpdateGrounded();
+            _machine.FixedTick(Time.fixedDeltaTime);
+            ApplyBetterGravity();
+            ClampFallSpeed();
+        }
+
+        private void ReadInput()
+        {
+            Vector2 move = _input.Player.Move.ReadValue<Vector2>();
+            _moveInput = Mathf.Abs(move.x) < config.inputDeadzone ? 0f : Mathf.Sign(move.x);
+            _jumpHeld = _input.Player.Jump.IsPressed();
+
+            if (_input.Player.Jump.WasPressedThisFrame())
+                _jumpBufferCounter = config.jumpBufferTime;
+            else
+                _jumpBufferCounter = Mathf.Max(0f, _jumpBufferCounter - Time.deltaTime);
+        }
+
+        private void UpdateGrounded()
+        {
+            Vector2 origin = groundCheck != null ? (Vector2)groundCheck.position : (Vector2)transform.position;
+            _isGrounded = Physics2D.OverlapCircle(origin, groundCheckRadius, groundLayer) != null;
+            if (_isGrounded)
+                _timeSinceGrounded = 0f;
+            else
+                _timeSinceGrounded += Time.fixedDeltaTime;
+        }
+
+        /// <summary>Höhere Gravitation beim Fallen und beim losgelassenen Sprung – für ein knackiges Sprunggefühl.</summary>
+        private void ApplyBetterGravity()
+        {
+            float vy = _rb.linearVelocity.y;
+            float mult = 1f;
+            if (vy < 0f)
+                mult = config.fallGravityMult;
+            else if (vy > 0f && !_jumpHeld)
+                mult = config.lowJumpGravityMult;
+
+            _rb.gravityScale = config.baseGravityScale * mult;
+        }
+
+        private void ClampFallSpeed()
+        {
+            if (_rb.linearVelocity.y < -config.maxFallSpeed)
+                _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, -config.maxFallSpeed);
+        }
+
+        private void UpdateFacing()
+        {
+            if (_moveInput != 0f)
+                _facing = _moveInput > 0f ? 1 : -1;
+
+            Vector3 scale = transform.localScale;
+            scale.x = Mathf.Abs(scale.x) * _facing;
+            transform.localScale = scale;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (groundCheck == null)
+                return;
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
+        }
+    }
+}

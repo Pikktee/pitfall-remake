@@ -17,7 +17,8 @@ Pitfall-Remake auf Unity-Basis. Ausrichtung (mit dem Nutzer abgestimmt):
 - **Input System 1.19.0** — Aktionen vordefiniert in `Assets/InputSystem_Actions.inputactions`. Kein altes `Input.GetKey`/`Input.GetAxis` verwenden.
 - **2D-Toolset**: Animation, Aseprite-/PSD-Importer, SpriteShape, Tilemap (+Extras), Tooling.
 - **Test Framework 1.6.0** (EditMode + PlayMode).
-- **Cinemachine ist NICHT enthalten** — bei Bedarf (Follow-Kamera) via Package Manager nachinstallieren.
+- **Cinemachine 3.1.4** (für die Follow-Kamera) — in `Packages/manifest.json`.
+- **Input-Wrapper**: Aus `Assets/InputSystem_Actions.inputactions` wird per aktiviertem `generateWrapperCode` automatisch `Assets/_Project/Scripts/Player/GameInput.cs` (Namespace `Pitfall.InputControls`) generiert. Diese Datei nicht von Hand bearbeiten; sie regeneriert sich beim Reimport der `.inputactions`.
 
 ## Umgebungs-Eigenheiten (wichtig)
 
@@ -48,19 +49,21 @@ Pitfall-Remake auf Unity-Basis. Ausrichtung (mit dem Nutzer abgestimmt):
 - **`.meta`-Dateien immer mitcommitten.** Jede Asset-/Ordner-`.meta` gehört zum jeweiligen Asset — fehlende Metas brechen Referenzen.
 - Asset Serialization steht auf **Force Text**, Meta Files auf **Visible** → YAML-Diffs sind les-/mergebar.
 
-## Geplante Architektur & Struktur
+## Architektur & Struktur
 
-Code liegt unter `Assets/_Project/` (noch im Aufbau). Vorgesehene Aufteilung:
+Code unter `Assets/_Project/`, aufgeteilt über Assembly Definitions:
 
-- `Scripts/Player/` — `PlayerController` (Dynamic `Rigidbody2D`, velocity-gesteuert + Raycast-Ground-Check) und eine **State Machine** (`Idle · Run · Jump · Fall · Swing · Climb · Hurt · Dead`). Jede Mechanik ist ein eigener State.
-- `Scripts/World/` — zwei Tilemap-Ebenen (Oberfläche + Untergrund-Tunnel), Leiter-Trigger, Level-Aufbau.
-- `Scripts/Hazards/` — Hazards über ein gemeinsames Interface (Baumstämme, Feuer, Teer/Treibsand, Löcher, Krokodile als bewegliche Plattformen, Schlangen, Skorpione).
-- `Scripts/Core/` — `GameManager` (Score, Leben, Timer) als zentraler State, von der UI über Events entkoppelt.
-- `Scripts/UI/` — HUD (Timer/Score/Leben), Pause, Game-Over/Win.
-- `ScriptableObjects/` — datengetriebenes Tuning (Movement-Parameter, Hazard-/Treasure-Werte) zum Balancing ohne Code-Änderung.
-- `Tests/EditMode/`, `Tests/PlayMode/` — reine Logik (Scoring, Timer, State-Übergänge) als EditMode, physik-/szenenabhängiges Verhalten als PlayMode.
+- **`Assets/_Project/Scripts/`** → asmdef `Pitfall.Gameplay` (referenziert `Unity.InputSystem`). Runtime-Code.
+  - `Player/` — `PlayerController` (MonoBehaviour, Dynamic `Rigidbody2D`, velocity-gesteuert + `OverlapCircle`-Ground-Check) implementiert `IPlayerContext`. Die **State Machine** (`PlayerStateMachine` + States unter `Player/States/`) ist eine reine C#-Klasse, die nur auf `IPlayerContext` arbeitet — dadurch ohne Szene testbar. States bisher: `Idle · Run · Jump · Fall` (Erweiterung geplant: `Swing · Climb · Hurt · Dead`).
+  - `MovementMath` — reine, testbare Bewegungsmathematik (kein MonoBehaviour).
+- **`Assets/_Project/Editor/`** → asmdef `Pitfall.Editor` (referenziert `Pitfall.Gameplay`, `Unity.Cinemachine`). Editor-Tools, u. a. `M1SceneSetup`.
+- **`Assets/Tests/EditMode/`** → asmdef `Pitfall.Tests.EditMode`. Reine Logik (State-Übergänge, MovementMath) mit Fake-`IPlayerContext`. PlayMode-Tests (physik-/szenenabhängig) folgen unter `Assets/Tests/PlayMode/`.
+- **`Assets/_Project/ScriptableObjects/`** — datengetriebenes Tuning, z. B. `PlayerMovementConfig.asset` (Movement-Parameter, Coyote-Time, Jump-Buffer, „better gravity").
+- **`Assets/_Project/Scenes/`** — `M1_Playground.unity` (Test-Szene). **Nicht von Hand aufbauen**: per `Tools → Pitfall → Setup M1 Scene` bzw. `-executeMethod Pitfall.EditorTools.M1SceneSetup.Build` regenerieren.
 
-Die signaturhafte **Lianen-Schwing-Mechanik** (Pendel via Pivot/`DistanceJoint2D`, Release überträgt Momentum) wird bewusst als isoliertes, testbares Modul gebaut.
+Prinzip: Spiel-/Übergangslogik bleibt von Unity-Typen entkoppelt (arbeitet auf Interfaces/POCOs), damit sie als schnelle EditMode-Tests prüfbar ist; MonoBehaviours sind dünne Adapter (Input lesen, Physik anwenden, Logik antreiben).
+
+Geplante weitere Subsysteme: `World/` (zwei Tilemap-Ebenen, Leitern), `Hazards/` (gemeinsames Interface: Baumstämme, Feuer, Teer/Treibsand, Krokodile, Schlangen, Skorpione), `Core/` (`GameManager`: Score/Leben/Timer, event-entkoppelt von UI), `UI/` (HUD). Die signaturhafte **Lianen-Schwing-Mechanik** (Pendel via Pivot/`DistanceJoint2D`, Release überträgt Momentum) wird als isoliertes, testbares Modul gebaut.
 
 ## Roadmap (inkrementell, immer spielbar)
 

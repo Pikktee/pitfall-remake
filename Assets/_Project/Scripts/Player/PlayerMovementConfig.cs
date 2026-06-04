@@ -1,0 +1,45 @@
+using UnityEngine;
+
+namespace Pitfall.Player
+{
+    /// <summary>
+    /// Datengetriebenes Tuning der Spielerbewegung. Als ScriptableObject, damit
+    /// das Bewegungsgefühl ohne Code-Änderung im Editor balanciert werden kann.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Pitfall/Player Movement Config", fileName = "PlayerMovementConfig")]
+    public class PlayerMovementConfig : ScriptableObject
+    {
+        [Header("Horizontal")]
+        [Tooltip("Maximale Laufgeschwindigkeit in Einheiten/Sekunde.")]
+        public float moveSpeed = 7f;
+        [Tooltip("Beschleunigung am Boden Richtung Zielgeschwindigkeit.")]
+        public float groundAccel = 80f;
+        [Tooltip("Abbremsung am Boden, wenn kein Input anliegt.")]
+        public float groundDecel = 100f;
+        [Tooltip("Luftkontrolle: Beschleunigung während Sprung/Fall.")]
+        public float airAccel = 40f;
+        [Range(0f, 0.5f)]
+        [Tooltip("Stick-/Achsenwerte darunter gelten als 0.")]
+        public float inputDeadzone = 0.2f;
+
+        [Header("Jump")]
+        [Tooltip("Anfangsgeschwindigkeit nach oben beim Absprung.")]
+        public float jumpForce = 15f;
+        [Tooltip("Basis-Gravitationsskala des Rigidbody2D.")]
+        public float baseGravityScale = 4f;
+        [Tooltip("Gravitations-Multiplikator beim Fallen (knackigeres Landen).")]
+        public float fallGravityMult = 1.8f;
+        [Tooltip("Gravitations-Multiplikator beim Steigen, wenn Sprung losgelassen (variable Sprunghöhe).")]
+        public float lowJumpGravityMult = 2.6f;
+        [Tooltip("Maximale Fallgeschwindigkeit (Betrag).")]
+        public float maxFallSpeed = 24f;
+
+        [Header("Forgiveness")]
+        [Range(0f, 0.3f)]
+        [Tooltip("Zeitfenster nach Verlassen des Bodens, in dem noch gesprungen werden darf.")]
+        public float coyoteTime = 0.1f;
+        [Range(0f, 0.3f)]
+        [Tooltip("Zeitfenster, in dem ein zu früher Sprungdruck gepuffert wird.")]
+        public float jumpBufferTime = 0.1f;
+    }
+}
