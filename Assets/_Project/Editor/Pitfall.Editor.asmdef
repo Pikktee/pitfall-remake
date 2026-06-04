@@ -5,7 +5,8 @@
         "Pitfall.Gameplay",
         "Unity.Cinemachine",
         "UnityEngine.UI",
-        "Unity.RenderPipelines.Universal.2D.Runtime"
+        "Unity.RenderPipelines.Universal.2D.Runtime",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

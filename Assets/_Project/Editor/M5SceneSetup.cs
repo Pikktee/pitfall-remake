@@ -157,37 +157,32 @@ namespace Pitfall.EditorTools
 
         internal static void CreateHud(GameManager gm)
         {
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            UiSetup.EnsureEventSystem();
+            Font font = UiSetup.Font();
 
-            var canvasGo = new GameObject("HUD");
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            canvasGo.AddComponent<GraphicRaycaster>();
-            Transform c = canvasGo.transform;
+            Canvas canvas = UiSetup.CreateCanvas("HUD");
+            Transform c = canvas.transform;
 
             Color white = Color.white;
-            Text lives = CreateText(c, "LivesText", font,
+            Text lives = UiSetup.CreateText(c, "LivesText", font,
                 new Vector2(0f, 1f), new Vector2(20f, -20f), new Vector2(400f, 50f),
                 36, TextAnchor.UpperLeft, white, "Leben: 3");
-            Text score = CreateText(c, "ScoreText", font,
+            Text score = UiSetup.CreateText(c, "ScoreText", font,
                 new Vector2(0f, 1f), new Vector2(20f, -64f), new Vector2(400f, 50f),
                 36, TextAnchor.UpperLeft, white, "Score: 0");
-            Text treasures = CreateText(c, "TreasuresText", font,
+            Text treasures = UiSetup.CreateText(c, "TreasuresText", font,
                 new Vector2(0f, 1f), new Vector2(20f, -108f), new Vector2(400f, 50f),
                 36, TextAnchor.UpperLeft, white, "Schätze: 0/6");
-            Text time = CreateText(c, "TimeText", font,
+            Text time = UiSetup.CreateText(c, "TimeText", font,
                 new Vector2(1f, 1f), new Vector2(-20f, -20f), new Vector2(400f, 50f),
                 36, TextAnchor.UpperRight, white, "Zeit: 1:30");
 
-            GameObject gameOverPanel = CreatePanel(c, "GameOverPanel", font,
+            GameObject gameOverPanel = CreateEndPanel(c, "GameOverPanel", font,
                 "GAME OVER", new Color(1f, 0.4f, 0.4f));
-            GameObject winPanel = CreatePanel(c, "WinPanel", font,
+            GameObject winPanel = CreateEndPanel(c, "WinPanel", font,
                 "GEWONNEN!", new Color(0.5f, 1f, 0.6f));
 
-            var hud = canvasGo.AddComponent<HudController>();
+            var hud = canvas.gameObject.AddComponent<HudController>();
             var so = new SerializedObject(hud);
             so.FindProperty("gameManager").objectReferenceValue = gm;
             so.FindProperty("livesText").objectReferenceValue = lives;
@@ -199,61 +194,30 @@ namespace Pitfall.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static Text CreateText(Transform parent, string name, Font font,
-            Vector2 anchor, Vector2 anchoredPos, Vector2 size,
-            int fontSize, TextAnchor align, Color color, string initial)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = anchor;
-            rt.anchorMax = anchor;
-            rt.pivot = anchor;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = size;
-
-            var txt = go.AddComponent<Text>();
-            txt.font = font;
-            txt.fontSize = fontSize;
-            txt.alignment = align;
-            txt.color = color;
-            txt.text = initial;
-            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
-            txt.verticalOverflow = VerticalWrapMode.Overflow;
-            return txt;
-        }
-
-        private static GameObject CreatePanel(Transform parent, string name, Font font,
+        /// <summary>End-Screen-Panel (Game-Over/Win) mit Titel + Neuversuch-/Hauptmenü-Buttons.</summary>
+        private static GameObject CreateEndPanel(Transform parent, string name, Font font,
             string label, Color labelColor)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
+            Image panel = UiSetup.CreatePanelImage(parent, name, new Color(0f, 0f, 0f, 0.72f));
+            Transform p = panel.transform;
 
-            var img = go.AddComponent<Image>();
-            img.color = new Color(0f, 0f, 0f, 0.65f);
+            UiSetup.CreateText(p, "Label", font,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(900f, 200f),
+                80, TextAnchor.MiddleCenter, labelColor, label);
 
-            var txtGo = new GameObject("Label");
-            txtGo.transform.SetParent(go.transform, false);
-            var trt = txtGo.AddComponent<RectTransform>();
-            trt.anchorMin = new Vector2(0.5f, 0.5f);
-            trt.anchorMax = new Vector2(0.5f, 0.5f);
-            trt.pivot = new Vector2(0.5f, 0.5f);
-            trt.anchoredPosition = Vector2.zero;
-            trt.sizeDelta = new Vector2(900f, 220f);
-            var txt = txtGo.AddComponent<Text>();
-            txt.font = font;
-            txt.fontSize = 80;
-            txt.alignment = TextAnchor.MiddleCenter;
-            txt.color = labelColor;
-            txt.text = label;
+            Button restart = UiSetup.CreateButton(p, "RestartButton", font, "Neuer Versuch",
+                new Vector2(0f, -20f), new Vector2(340f, 64f));
+            Button menu = UiSetup.CreateButton(p, "MenuButton", font, "Hauptmenü",
+                new Vector2(0f, -100f), new Vector2(340f, 64f));
 
-            go.SetActive(false); // HudController blendet bei Bedarf ein
-            return go;
+            var buttons = panel.gameObject.AddComponent<MenuButtons>();
+            var so = new SerializedObject(buttons);
+            so.FindProperty("restartButton").objectReferenceValue = restart;
+            so.FindProperty("menuButton").objectReferenceValue = menu;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            panel.gameObject.SetActive(false); // HudController blendet bei Bedarf ein
+            return panel.gameObject;
         }
     }
 }
