@@ -21,11 +21,8 @@ namespace Pitfall.Hazards
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (!other.CompareTag("Player"))
-                return;
-
-            var target = other.GetComponentInParent<IDamageable>();
-            if (target != null && !target.IsDead)
+            var target = HazardTargeting.PlayerDamageable(other);
+            if (target != null)
                 Affect(target);
         }
 

@@ -23,5 +23,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/M5_Playground.unity
     guid: d7032e1356d6c45259be4aaab3a5144c
+  - enabled: 1
+    path: Assets/_Project/Scenes/M6_Playground.unity
+    guid: 7a783e39acec04f1d99ef2f94f8c5302
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

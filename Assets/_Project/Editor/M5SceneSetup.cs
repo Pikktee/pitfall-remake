@@ -48,7 +48,7 @@ namespace Pitfall.EditorTools
 
             vcam.Follow = player.transform;
 
-            GameManager gm = CreateGameManager(player, spawn.transform);
+            GameManager gm = CreateGameManager(player, spawn.transform, startingTime: 90f, haltOnEnd: true);
             CreateHud(gm);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
@@ -89,7 +89,7 @@ namespace Pitfall.EditorTools
             CreateTreasure(t, square, "Treasure_6", new Vector2(22f, 0.9f), 1000);
         }
 
-        private static void CreateTreasure(Transform parent, Sprite square, string name,
+        internal static void CreateTreasure(Transform parent, Sprite square, string name,
             Vector2 pos, int points)
         {
             var go = new GameObject(name);
@@ -137,7 +137,8 @@ namespace Pitfall.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static GameManager CreateGameManager(GameObject player, Transform spawnPoint)
+        internal static GameManager CreateGameManager(GameObject player, Transform spawnPoint,
+            float startingTime, bool haltOnEnd)
         {
             var go = new GameObject("GameManager");
             var gm = go.AddComponent<GameManager>();
@@ -148,13 +149,13 @@ namespace Pitfall.EditorTools
             so.FindProperty("spawnPoint").objectReferenceValue = spawnPoint;
             so.FindProperty("startingLives").intValue = 3;
             so.FindProperty("respawnDelay").floatValue = 1f;
-            so.FindProperty("startingTime").floatValue = 90f; // 1:30 Countdown
-            so.FindProperty("haltOnEnd").boolValue = true;    // Game-Over/Win anhalten
+            so.FindProperty("startingTime").floatValue = startingTime; // 0 = kein Countdown
+            so.FindProperty("haltOnEnd").boolValue = haltOnEnd;        // Game-Over/Win anhalten
             so.ApplyModifiedPropertiesWithoutUndo();
             return gm;
         }
 
-        private static void CreateHud(GameManager gm)
+        internal static void CreateHud(GameManager gm)
         {
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
