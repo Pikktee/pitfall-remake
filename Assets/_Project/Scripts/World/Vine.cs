@@ -22,15 +22,15 @@ namespace Pitfall.World
         [Tooltip("Anzahl der Seil-Knoten (mehr = glatter, weicher).")]
         [SerializeField] private int nodeCount = 14;
         [Tooltip("Constraint-Iterationen pro Schritt (mehr = straffer/weniger dehnbar).")]
-        [SerializeField] private int constraintIterations = 30;
+        [SerializeField] private int constraintIterations = 40;
         [Tooltip("Schwerkraft des Seils (Optik).")]
         [SerializeField] private float ropeGravity = 22f;
-        [Range(0f, 0.5f)]
+        [Range(0f, 0.2f)]
         [Tooltip("Geschwindigkeitsverlust pro Schritt (Dämpfung des Ausschwingens).")]
-        [SerializeField] private float ropeDamping = 0.04f;
+        [SerializeField] private float ropeDamping = 0.006f;
         [Range(1f, 1.3f)]
-        [Tooltip("Etwas Überlänge sorgt für sichtbares Durchhängen/Krümmung.")]
-        [SerializeField] private float slack = 1.06f;
+        [Tooltip("Etwas Überlänge sorgt für sichtbares Durchhängen/Krümmung (1.0 = straff).")]
+        [SerializeField] private float slack = 1.02f;
 
         [Header("Optik")]
         [SerializeField] private float ropeWidth = 0.1f;
@@ -161,6 +161,20 @@ namespace Pitfall.World
         {
             _swinger = swinger;
             _driven = true;
+
+            // Seil beim Greifen gerade zwischen Pivot und Spieler ausrichten und
+            // Geschwindigkeit auf null setzen -> kein ruckartiger Whip beim Erstkontakt.
+            if (swinger != null && _pos != null)
+            {
+                Vector2 a = transform.position;
+                Vector2 b = swinger.position;
+                for (int i = 0; i < nodeCount; i++)
+                {
+                    Vector2 p = Vector2.Lerp(a, b, (float)i / (nodeCount - 1));
+                    _pos[i] = p;
+                    _prev[i] = p;
+                }
+            }
         }
 
         public void ReleaseRope(float angularVelocity)

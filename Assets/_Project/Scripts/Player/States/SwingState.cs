@@ -55,15 +55,15 @@ namespace Pitfall.Player.States
         {
             PlayerMovementConfig cfg = Ctx.Config;
 
-            // Resonanz-Pumpen, PROPORTIONAL zur Winkelgeschwindigkeit (negative
-            // Dämpfung): nur wenn in Schwingrichtung gedrückt wird. Dadurch wächst
-            // die Amplitude durchs Hin-und-her-Schwingen, der Anschub fadet aber
-            // zum Umkehrpunkt hin aus (ω→0) -> natürliche Abbremsung oben statt
-            // "Beschleunigung". Eine konstante Kraft würde nur die Ruhelage verschieben.
-            float omega = _pendulum.AngularVelocity;
-            float pump = 0f;
-            if (Ctx.MoveInput != 0f && Mathf.Sign(Ctx.MoveInput) == Mathf.Sign(omega))
-                pump = cfg.swingPumpAccel * omega;
+            // Pumpen über ein Drehmoment in EINGABERICHTUNG. Im Takt mit dem
+            // Schwung (am Umkehrpunkt in die kommende Richtung "lehnen") baut die
+            // Amplitude auf; entgegen der Bewegung bremst. Die Stärke wird unter
+            // das Gravitations-Rückstellmoment bei maxSwingAngle begrenzt -> der
+            // Schwung kann nie am oberen Anschlag festkleben.
+            float gravityLimit = (cfg.vineGravity / _vine.Length)
+                                 * Mathf.Sin(cfg.maxSwingAngle * Mathf.Deg2Rad);
+            float pumpCap = 0.9f * gravityLimit;
+            float pump = Mathf.Clamp(Ctx.MoveInput * cfg.swingPumpAccel, -pumpCap, pumpCap);
 
             _pendulum.Step(dt, cfg.vineGravity, pump);
             Ctx.SetPosition(_pendulum.PositionFrom(_vine.PivotPosition));
