@@ -72,6 +72,15 @@ namespace Pitfall.EditorTools
                 startingTime: 120f, haltOnEnd: true);
             M5SceneSetup.CreateHud(gm);
 
+            // Visuelles Polish: 2D-Beleuchtung (lit-Material auf alle Welt-Sprites
+            // + Global-Light + Akzentlichter) und danach der Parallax-Hintergrund
+            // (bleibt unbeleuchtet/hell, weil nach ApplyLighting erzeugt).
+            VisualSetup.ApplyLighting(globalIntensity: 0.9f,
+                ("FireGlow", new Vector2(-16f, 1.2f), new Color(1f, 0.6f, 0.2f), 1.4f, 6f),
+                ("ExitGlow", new Vector2(34f, 2f), new Color(1f, 0.9f, 0.4f), 1.2f, 5f),
+                ("UndergroundFill", new Vector2(16f, -6f), new Color(0.6f, 0.7f, 1f), 0.9f, 8f));
+            VisualSetup.CreateParallaxBackground(square);
+
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
             M1SceneSetup.AddSceneToBuildSettings(ScenePath);
