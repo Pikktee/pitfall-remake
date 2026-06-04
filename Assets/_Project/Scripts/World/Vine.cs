@@ -5,10 +5,12 @@ namespace Pitfall.World
     /// <summary>
     /// Liane in der Szene. Aufhängepunkt = eigene Transform-Position (oben); ein
     /// als Trigger markierter Collider entlang des Seils ist die Greifzone.
-    /// Während der Spieler schwingt, folgt das Seil seinem (interpolierten)
-    /// Transform; nach dem Loslassen schwingt es mit einer eigenen, gedämpften
-    /// Pendel-Simulation aus. Gezeichnet wird ein leicht nachgezogenes (gebogenes)
-    /// Seil über einen <see cref="LineRenderer"/>.
+    ///
+    /// Das sichtbare Seil ist eine <b>Verlet-Seilsimulation</b> (Punktkette mit
+    /// Abstands-Constraints): oben am Pivot fixiert, beim Schwingen unten am
+    /// Spieler. Das ergibt natürliches Durchhängen, dynamisches Nachziehen und
+    /// einen Whip-Effekt; nach dem Loslassen schwingt die Kette unter Schwerkraft
+    /// gedämpft aus. Rein visuell – die Spielphysik macht das analytische Pendel.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     [RequireComponent(typeof(LineRenderer))]
@@ -16,25 +18,30 @@ namespace Pitfall.World
     {
         [SerializeField] private float length = 5.5f;
 
-        [Header("Freischwingen (nach dem Loslassen)")]
-        [SerializeField] private float restGravity = 16f;
-        [SerializeField] private float restDamping = 1.2f;
-        [Range(20f, 175f)]
-        [SerializeField] private float maxSwingAngle = 85f;
+        [Header("Seil-Simulation (Verlet)")]
+        [Tooltip("Anzahl der Seil-Knoten (mehr = glatter, weicher).")]
+        [SerializeField] private int nodeCount = 14;
+        [Tooltip("Constraint-Iterationen pro Schritt (mehr = straffer/weniger dehnbar).")]
+        [SerializeField] private int constraintIterations = 30;
+        [Tooltip("Schwerkraft des Seils (Optik).")]
+        [SerializeField] private float ropeGravity = 22f;
+        [Range(0f, 0.5f)]
+        [Tooltip("Geschwindigkeitsverlust pro Schritt (Dämpfung des Ausschwingens).")]
+        [SerializeField] private float ropeDamping = 0.04f;
+        [Range(1f, 1.3f)]
+        [Tooltip("Etwas Überlänge sorgt für sichtbares Durchhängen/Krümmung.")]
+        [SerializeField] private float slack = 1.06f;
 
         [Header("Optik")]
-        [SerializeField] private int segments = 16;
-        [SerializeField] private float ropeWidth = 0.12f;
-        [Tooltip("Stärke des Nachziehens entgegen der Bewegung (0 = gerades Seil).")]
-        [SerializeField] private float bendFactor = 0.08f;
+        [SerializeField] private float ropeWidth = 0.1f;
         [SerializeField] private Color ropeColor = new Color(0.42f, 0.52f, 0.24f);
 
         private LineRenderer _line;
         private Transform _swinger;
         private bool _driven;
-        private float _angle;            // rad, 0 = senkrecht nach unten
-        private float _angularVelocity;  // rad/s
-        private float _displayOmega;     // geglättet, nur für die Biegung
+        private Vector2[] _pos;
+        private Vector2[] _prev;
+        private float _segment;
 
         public Vector2 PivotPosition => transform.position;
         public float Length => length;
@@ -42,17 +49,35 @@ namespace Pitfall.World
         private void Awake()
         {
             _line = GetComponent<LineRenderer>();
+            InitRope();
             ConfigureLine();
-            Redraw();
+            Draw();
+        }
+
+        private void InitRope()
+        {
+            nodeCount = Mathf.Max(2, nodeCount);
+            _pos = new Vector2[nodeCount];
+            _prev = new Vector2[nodeCount];
+            _segment = length * slack / (nodeCount - 1);
+
+            Vector2 pivot = transform.position;
+            for (int i = 0; i < nodeCount; i++)
+            {
+                Vector2 p = pivot + Vector2.down * (length / (nodeCount - 1) * i);
+                _pos[i] = p;
+                _prev[i] = p;
+            }
         }
 
         private void ConfigureLine()
         {
             _line.useWorldSpace = true;
-            _line.positionCount = segments + 1;
+            _line.positionCount = nodeCount;
             _line.startWidth = ropeWidth;
             _line.endWidth = ropeWidth;
             _line.numCapVertices = 2;
+            _line.numCornerVertices = 2;
             _line.alignment = LineAlignment.View;
             _line.sortingOrder = 1;
             if (_line.sharedMaterial == null)
@@ -65,89 +90,85 @@ namespace Pitfall.World
             _line.endColor = ropeColor;
         }
 
-        private void FixedUpdate()
-        {
-            if (_driven)
-                return;
-
-            float dt = Time.fixedDeltaTime;
-            float alpha = -(restGravity / length) * Mathf.Sin(_angle) - restDamping * _angularVelocity;
-            _angularVelocity += alpha * dt;
-            _angle += _angularVelocity * dt;
-            ClampAngle();
-            _displayOmega = _angularVelocity;
-        }
-
         private void LateUpdate()
         {
-            if (_driven && _swinger != null)
+            // Geklemmtes dt für stabile Verlet-Integration; an den interpolierten
+            // Spieler gepinnt, damit Seilende und Spieler glatt zusammenbleiben.
+            Simulate(Mathf.Min(Time.deltaTime, 0.02f));
+            Draw();
+        }
+
+        private void Simulate(float dt)
+        {
+            if (_pos == null)
+                return;
+
+            Vector2 pivot = transform.position;
+            Vector2 gravityStep = Vector2.down * (ropeGravity * dt * dt);
+
+            for (int i = 0; i < nodeCount; i++)
             {
-                Vector2 local = (Vector2)_swinger.position - (Vector2)transform.position;
-                if (local.sqrMagnitude > 1e-6f)
-                {
-                    float newAngle = Mathf.Atan2(local.x, -local.y);
-                    float dt = Time.deltaTime;
-                    if (dt > 1e-5f)
-                    {
-                        float estimate = (newAngle - _angle) / dt;
-                        _displayOmega = Mathf.Lerp(_displayOmega, estimate, 0.4f);
-                    }
-                    _angle = newAngle;
-                }
+                Vector2 current = _pos[i];
+                Vector2 velocity = (_pos[i] - _prev[i]) * (1f - ropeDamping);
+                _pos[i] = current + velocity + gravityStep;
+                _prev[i] = current;
             }
 
-            Redraw();
+            bool pinBottom = _driven && _swinger != null;
+            Vector2 bottomTarget = pinBottom ? (Vector2)_swinger.position : Vector2.zero;
+
+            for (int k = 0; k < constraintIterations; k++)
+            {
+                _pos[0] = pivot;
+                if (pinBottom)
+                    _pos[nodeCount - 1] = bottomTarget;
+
+                for (int i = 0; i < nodeCount - 1; i++)
+                {
+                    Vector2 delta = _pos[i + 1] - _pos[i];
+                    float dist = delta.magnitude;
+                    if (dist <= 1e-6f)
+                        continue;
+
+                    Vector2 correction = delta * ((dist - _segment) / dist);
+                    bool aPinned = i == 0;
+                    bool bPinned = (i + 1 == nodeCount - 1) && pinBottom;
+
+                    if (aPinned && bPinned)
+                        continue;
+                    if (aPinned)
+                        _pos[i + 1] -= correction;
+                    else if (bPinned)
+                        _pos[i] += correction;
+                    else
+                    {
+                        _pos[i] += correction * 0.5f;
+                        _pos[i + 1] -= correction * 0.5f;
+                    }
+                }
+            }
+        }
+
+        private void Draw()
+        {
+            if (_line == null || _pos == null)
+                return;
+            for (int i = 0; i < nodeCount; i++)
+                _line.SetPosition(i, new Vector3(_pos[i].x, _pos[i].y, 0f));
         }
 
         public void AttachSwinger(Transform swinger)
         {
             _swinger = swinger;
             _driven = true;
-            _angularVelocity = 0f;
-            _displayOmega = 0f;
         }
 
         public void ReleaseRope(float angularVelocity)
         {
+            // Loslassen: unteres Ende wird frei – die Kette behält ihren Schwung
+            // (über die Verlet-Vorpositionen) und schwingt gedämpft aus.
             _driven = false;
             _swinger = null;
-            _angularVelocity = angularVelocity;
-            _displayOmega = angularVelocity;
-        }
-
-        private void ClampAngle()
-        {
-            float max = maxSwingAngle * Mathf.Deg2Rad;
-            if (_angle > max) { _angle = max; if (_angularVelocity > 0f) _angularVelocity = 0f; }
-            else if (_angle < -max) { _angle = -max; if (_angularVelocity < 0f) _angularVelocity = 0f; }
-        }
-
-        /// <summary>
-        /// Zeichnet das Seil als quadratische Bézier-Kurve vom Pivot zur Spitze
-        /// (im Schwung: zum Spieler). Der Kontrollpunkt zieht entgegen der Bewegung
-        /// nach – das Seil „schleppt" hinter dem schwingenden Ende her.
-        /// </summary>
-        private void Redraw()
-        {
-            if (_line == null)
-                return;
-
-            Vector2 pivot = transform.position;
-            var dir = new Vector2(Mathf.Sin(_angle), -Mathf.Cos(_angle)); // Einheitsrichtung zur Spitze
-            Vector2 tip = (_driven && _swinger != null) ? (Vector2)_swinger.position : pivot + dir * length;
-
-            Vector2 tangent = new Vector2(-dir.y, dir.x); // = Bewegungsrichtung bei ω > 0
-            Vector2 mid = (pivot + tip) * 0.5f;
-            float bow = Mathf.Clamp(bendFactor * _displayOmega, -0.3f, 0.3f) * length;
-            Vector2 control = mid - tangent * bow; // entgegen der Bewegung -> Nachziehen
-
-            for (int i = 0; i <= segments; i++)
-            {
-                float t = (float)i / segments;
-                float u = 1f - t;
-                Vector2 point = u * u * pivot + 2f * u * t * control + t * t * tip;
-                _line.SetPosition(i, new Vector3(point.x, point.y, 0f));
-            }
         }
     }
 }

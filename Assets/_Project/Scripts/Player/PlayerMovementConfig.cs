@@ -44,16 +44,16 @@ namespace Pitfall.Player
 
         [Header("Vine / Swing")]
         [Tooltip("Effektive Gravitation für das Pendel beim Lianen-Schwingen.")]
-        public float vineGravity = 30f;
+        public float vineGravity = 18f;
         [Tooltip("Dämpfung des Schwungs (0 = ungedämpft).")]
-        public float swingDamping = 0.3f;
-        [Tooltip("Resonanz-Anschub: in Schwingrichtung drücken vergrößert die Amplitude.")]
-        public float swingPumpAccel = 12f;
+        public float swingDamping = 0.2f;
+        [Tooltip("Resonanz-Pumpen: Anschub PROPORTIONAL zur Winkelgeschwindigkeit (wirkt wie neg. Dämpfung). In Schwingrichtung drücken vergrößert die Amplitude; oben fadet der Anschub aus.")]
+        public float swingPumpAccel = 1.6f;
         [Tooltip("Multiplikator auf die Geschwindigkeit beim Loslassen.")]
         public float swingReleaseBoost = 1.1f;
-        [Range(20f, 175f)]
+        [Range(20f, 170f)]
         [Tooltip("Maximaler Auslenkwinkel (Grad). Verhindert einen Überschlag.")]
-        public float maxSwingAngle = 80f;
+        public float maxSwingAngle = 100f;
         [Tooltip("Sperre nach dem Loslassen, bevor erneut gegriffen werden kann.")]
         public float vineRegrabCooldown = 0.35f;
     }
