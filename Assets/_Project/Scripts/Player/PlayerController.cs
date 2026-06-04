@@ -23,6 +23,7 @@ namespace Pitfall.Player
         private Rigidbody2D _rb;
         private GameInput _input;
         private PlayerStateMachine _machine;
+        private PlayerHealth _health;
 
         private float _moveInput;
         private bool _jumpHeld;
@@ -54,11 +55,53 @@ namespace Pitfall.Player
 
             _input = new GameInput();
             _machine = PlayerStateMachine.CreateDefault(this);
+            _health = GetComponent<PlayerHealth>();
         }
 
-        private void OnEnable() => _input?.Player.Enable();
-        private void OnDisable() => _input?.Player.Disable();
+        private void OnEnable()
+        {
+            _input?.Player.Enable();
+            if (_health != null)
+                _health.Died += HandleDied;
+        }
+
+        private void OnDisable()
+        {
+            _input?.Player.Disable();
+            if (_health != null)
+                _health.Died -= HandleDied;
+        }
+
         private void OnDestroy() => _input?.Dispose();
+
+        private void HandleDied()
+        {
+            _machine.Change(PlayerStateId.Dead);
+        }
+
+        /// <summary>Versetzt den Spieler zurück an die angegebene Position und macht ihn wieder spielbar.</summary>
+        public void Respawn(Vector3 position)
+        {
+            _rb.position = position;
+            transform.position = position;
+            _rb.linearVelocity = Vector2.zero;
+            _timeSinceGrounded = 0f;
+            _jumpBufferCounter = 0f;
+            _health?.Revive();
+            _machine.Change(PlayerStateId.Idle);
+        }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// Nur für Editor-Setup-Tools: setzt die Bewegungs-Config per direkter
+        /// Feldzuweisung. Über SerializedObject geht eine Asset-Referenz beim
+        /// SaveScene im Batch-Modus verloren (serialisiert als fileID 0).
+        /// </summary>
+        public void EditorSetConfig(PlayerMovementConfig movementConfig)
+        {
+            config = movementConfig;
+        }
+#endif
 
         private void Start()
         {

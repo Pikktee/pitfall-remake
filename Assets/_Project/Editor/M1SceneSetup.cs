@@ -46,7 +46,7 @@ namespace Pitfall.EditorTools
             Debug.Log($"[M1SceneSetup] Szene erstellt: {ScenePath}");
         }
 
-        private static void CreateCameraRig(out CinemachineCamera vcam)
+        internal static void CreateCameraRig(out CinemachineCamera vcam)
         {
             var cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
@@ -84,7 +84,7 @@ namespace Pitfall.EditorTools
                 center: new Vector2(9f, 4.5f), size: new Vector2(4f, 0.5f));
         }
 
-        private static void CreatePlatform(Transform parent, Sprite square, int groundLayer,
+        internal static void CreatePlatform(Transform parent, Sprite square, int groundLayer,
             string name, Vector2 center, Vector2 size)
         {
             var go = new GameObject(name);
@@ -100,9 +100,10 @@ namespace Pitfall.EditorTools
             go.AddComponent<BoxCollider2D>();
         }
 
-        private static GameObject CreatePlayer(Sprite square, PlayerMovementConfig config, int groundLayer)
+        internal static GameObject CreatePlayer(Sprite square, PlayerMovementConfig config, int groundLayer)
         {
             var player = new GameObject("Player");
+            player.tag = "Player";
             player.transform.position = new Vector3(0f, 1f, 0f);
 
             var sr = player.AddComponent<SpriteRenderer>();
@@ -123,20 +124,23 @@ namespace Pitfall.EditorTools
             groundCheck.transform.SetParent(player.transform);
             groundCheck.transform.localPosition = new Vector3(0f, -0.55f, 0f);
 
+            player.AddComponent<PlayerHealth>();
             var pc = player.AddComponent<PlayerController>();
 
-            // Private [SerializeField]-Felder gezielt über SerializedObject verdrahten.
+            // Asset-Referenz direkt setzen (über SerializedObject ginge sie beim
+            // SaveScene im Batch-Modus verloren). Szenen-Refs/Werte über SerializedObject.
+            pc.EditorSetConfig(config);
             var so = new SerializedObject(pc);
-            so.FindProperty("config").objectReferenceValue = config;
             so.FindProperty("groundCheck").objectReferenceValue = groundCheck.transform;
             so.FindProperty("groundCheckRadius").floatValue = 0.15f;
             so.FindProperty("groundLayer").intValue = 1 << groundLayer;
             so.ApplyModifiedPropertiesWithoutUndo();
+            UnityEditor.EditorUtility.SetDirty(pc);
 
             return player;
         }
 
-        private static Sprite GetOrCreateSquareSprite()
+        internal static Sprite GetOrCreateSquareSprite()
         {
             var existing = AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath);
             if (existing != null)
@@ -162,7 +166,7 @@ namespace Pitfall.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath);
         }
 
-        private static PlayerMovementConfig GetOrCreateConfig()
+        internal static PlayerMovementConfig GetOrCreateConfig()
         {
             var existing = AssetDatabase.LoadAssetAtPath<PlayerMovementConfig>(ConfigPath);
             if (existing != null)
@@ -177,7 +181,7 @@ namespace Pitfall.EditorTools
             return AssetDatabase.LoadAssetAtPath<PlayerMovementConfig>(ConfigPath);
         }
 
-        private static int EnsureLayer(string layerName)
+        internal static int EnsureLayer(string layerName)
         {
             var tagManager = new SerializedObject(
                 AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
@@ -205,7 +209,7 @@ namespace Pitfall.EditorTools
             return 0;
         }
 
-        private static void AddSceneToBuildSettings(string path)
+        internal static void AddSceneToBuildSettings(string path)
         {
             var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(
                 EditorBuildSettings.scenes);

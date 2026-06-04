@@ -59,11 +59,17 @@ Code unter `Assets/_Project/`, aufgeteilt über Assembly Definitions:
 - **`Assets/_Project/Editor/`** → asmdef `Pitfall.Editor` (referenziert `Pitfall.Gameplay`, `Unity.Cinemachine`). Editor-Tools, u. a. `M1SceneSetup`.
 - **`Assets/Tests/EditMode/`** → asmdef `Pitfall.Tests.EditMode`. Reine Logik (State-Übergänge, MovementMath) mit Fake-`IPlayerContext`. PlayMode-Tests (physik-/szenenabhängig) folgen unter `Assets/Tests/PlayMode/`.
 - **`Assets/_Project/ScriptableObjects/`** — datengetriebenes Tuning, z. B. `PlayerMovementConfig.asset` (Movement-Parameter, Coyote-Time, Jump-Buffer, „better gravity").
-- **`Assets/_Project/Scenes/`** — `M1_Playground.unity` (Test-Szene). **Nicht von Hand aufbauen**: per `Tools → Pitfall → Setup M1 Scene` bzw. `-executeMethod Pitfall.EditorTools.M1SceneSetup.Build` regenerieren.
+  - `Core/` — `GameSession` (reine Logik: Leben/Score/Game-Over, testbar) + `GameManager` (MonoBehaviour: Tod → Respawn / Game-Over) + `IDamageable`.
+  - `Hazards/` — `Hazard`-Basis (Trigger + "Player"-Tag-Erkennung → `IHazard.Affect`), `LethalHazard`, `DeathZone` (Sturz/Loch), `RollingLog` (rollender Baumstamm, kinematischer Rigidbody2D).
+- **`Assets/_Project/Scenes/`** — `M1_Playground.unity` (Bewegung), `M2_Playground.unity` (Hazards/Tod/Respawn). **Nicht von Hand aufbauen**: per `Tools → Pitfall → Setup M1/M2 Scene` bzw. `-executeMethod Pitfall.EditorTools.M{1,2}SceneSetup.Build` regenerieren. M2 wiederverwendet die `internal`-Helfer aus `M1SceneSetup`.
 
 Prinzip: Spiel-/Übergangslogik bleibt von Unity-Typen entkoppelt (arbeitet auf Interfaces/POCOs), damit sie als schnelle EditMode-Tests prüfbar ist; MonoBehaviours sind dünne Adapter (Input lesen, Physik anwenden, Logik antreiben).
 
-Geplante weitere Subsysteme: `World/` (zwei Tilemap-Ebenen, Leitern), `Hazards/` (gemeinsames Interface: Baumstämme, Feuer, Teer/Treibsand, Krokodile, Schlangen, Skorpione), `Core/` (`GameManager`: Score/Leben/Timer, event-entkoppelt von UI), `UI/` (HUD). Die signaturhafte **Lianen-Schwing-Mechanik** (Pendel via Pivot/`DistanceJoint2D`, Release überträgt Momentum) wird als isoliertes, testbares Modul gebaut.
+Geplante weitere Subsysteme: `World/` (zwei Tilemap-Ebenen, Leitern), weitere Hazards (Feuer, Teer/Treibsand, Krokodile, Schlangen, Skorpione), `UI/` (HUD: Timer/Score/Leben). Die signaturhafte **Lianen-Schwing-Mechanik** (Pendel via Pivot/`DistanceJoint2D`, Release überträgt Momentum) wird als isoliertes, testbares Modul gebaut.
+
+### Fallstrick: Asset-Referenzen in Editor-Setup-Scripts
+
+Beim programmatischen Szenenaufbau im **Batch-Modus** geht eine **Asset**-Referenz, die über `SerializedObject.objectReferenceValue` gesetzt wird, beim `SaveScene` verloren (serialisiert als `fileID: 0` → null). Szenen-interne Referenzen und Werttypen funktionieren so dagegen. Lösung: Asset-Referenzen per **direkter Feldzuweisung** setzen (z. B. `PlayerController.EditorSetConfig(...)`, editor-only via `#if UNITY_EDITOR`, muss `public` sein, da das Setup-Script in der separaten Assembly `Pitfall.Editor` liegt).
 
 ## Roadmap (inkrementell, immer spielbar)
 

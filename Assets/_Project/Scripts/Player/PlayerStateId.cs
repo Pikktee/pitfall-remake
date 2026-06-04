@@ -6,6 +6,7 @@ namespace Pitfall.Player
         Idle,
         Run,
         Jump,
-        Fall
+        Fall,
+        Dead
     }
 }
