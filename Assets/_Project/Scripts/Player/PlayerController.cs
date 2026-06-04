@@ -40,6 +40,7 @@ namespace Pitfall.Player
 
         // ---- IPlayerContext ----
         public PlayerMovementConfig Config => config;
+        public Transform PlayerTransform => transform;
         public Vector2 Position => transform.position;
         public Vector2 Velocity => _rb.linearVelocity;
         public bool IsGrounded => _isGrounded;
@@ -52,7 +53,9 @@ namespace Pitfall.Player
         public void SetVelocity(Vector2 velocity) => _rb.linearVelocity = velocity;
         public void SetVelocityX(float x) => _rb.linearVelocity = new Vector2(x, _rb.linearVelocity.y);
         public void SetVelocityY(float y) => _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, y);
-        public void SetPosition(Vector2 position) => _rb.position = position;
+        // MovePosition (statt _rb.position) -> kinematische Bewegung wird interpoliert,
+        // sonst ruckelt der Spieler beim Schwingen im Physik-Takt.
+        public void SetPosition(Vector2 position) => _rb.MovePosition(position);
         public void StartVineCooldown() => _vineCooldown = config.vineRegrabCooldown;
 
         public void SetBodyKinematic(bool kinematic)

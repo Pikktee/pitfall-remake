@@ -47,8 +47,8 @@ namespace Pitfall.Player
         public float vineGravity = 30f;
         [Tooltip("Dämpfung des Schwungs (0 = ungedämpft).")]
         public float swingDamping = 0.3f;
-        [Tooltip("Anschub des Schwungs durch Move-Input (Winkelbeschleunigung).")]
-        public float swingPumpAccel = 6f;
+        [Tooltip("Resonanz-Anschub: in Schwingrichtung drücken vergrößert die Amplitude.")]
+        public float swingPumpAccel = 12f;
         [Tooltip("Multiplikator auf die Geschwindigkeit beim Loslassen.")]
         public float swingReleaseBoost = 1.1f;
         [Range(20f, 175f)]

@@ -11,6 +11,7 @@ namespace Pitfall.Tests
     public class FakePlayerContext : IPlayerContext
     {
         public PlayerMovementConfig Config { get; set; }
+        public Transform PlayerTransform { get; set; }
         public Vector2 Position { get; set; }
         public Vector2 Velocity { get; set; }
         public bool IsGrounded { get; set; }

@@ -12,6 +12,9 @@ namespace Pitfall.Player
     {
         PlayerMovementConfig Config { get; }
 
+        /// <summary>Transform des Spielers (für die Liane, damit das Seil dem interpolierten Spieler folgt).</summary>
+        Transform PlayerTransform { get; }
+
         Vector2 Position { get; }
 
         Vector2 Velocity { get; }

@@ -12,11 +12,11 @@ namespace Pitfall.Tests
             public Vector2 PivotPosition { get; set; }
             public float Length { get; set; }
 
-            public Vector2 LastRopeTip { get; private set; }
+            public int AttachSwingerCount { get; private set; }
             public int ReleaseRopeCount { get; private set; }
             public float LastReleaseAngularVelocity { get; private set; }
 
-            public void SetRopeTip(Vector2 worldTip) => LastRopeTip = worldTip;
+            public void AttachSwinger(Transform swinger) => AttachSwingerCount++;
             public void ReleaseRope(float angularVelocity)
             {
                 ReleaseRopeCount++;

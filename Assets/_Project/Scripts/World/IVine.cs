@@ -8,8 +8,8 @@ namespace Pitfall.World
         Vector2 PivotPosition { get; }
         float Length { get; }
 
-        /// <summary>Richtet das sichtbare Seil vom Aufhängepunkt zur Spielerposition aus (beim Schwingen).</summary>
-        void SetRopeTip(Vector2 worldTip);
+        /// <summary>Verbindet das Seil mit dem schwingenden Spieler; das Seil folgt dessen Transform.</summary>
+        void AttachSwinger(Transform swinger);
 
         /// <summary>Gibt das Seil frei; es schwingt mit der übergebenen Winkelgeschwindigkeit eigenständig aus.</summary>
         void ReleaseRope(float angularVelocity);

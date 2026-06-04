@@ -32,9 +32,8 @@ namespace Pitfall.Player.States
             _pendulum.MaxAngle = cfg.maxSwingAngle * Mathf.Deg2Rad;
 
             Ctx.SetBodyKinematic(true);
-            Vector2 start = _pendulum.PositionFrom(_vine.PivotPosition);
-            Ctx.SetPosition(start);
-            _vine.SetRopeTip(start);
+            Ctx.SetPosition(_pendulum.PositionFrom(_vine.PivotPosition));
+            _vine.AttachSwinger(Ctx.PlayerTransform);
             // Einen evtl. gepufferten Sprung (vom Heransprung) verwerfen,
             // damit nicht im selben Moment wieder losgelassen wird.
             Ctx.ConsumeJumpBuffer();
@@ -55,12 +54,21 @@ namespace Pitfall.Player.States
         public override void FixedTick(float dt)
         {
             PlayerMovementConfig cfg = Ctx.Config;
-            float pump = Ctx.MoveInput * cfg.swingPumpAccel;
-            _pendulum.Step(dt, cfg.vineGravity, pump);
 
-            Vector2 pos = _pendulum.PositionFrom(_vine.PivotPosition);
-            Ctx.SetPosition(pos);
-            _vine.SetRopeTip(pos);
+            // Resonanz-Pumpen: nur wenn in Schwingrichtung gedrückt wird, Energie
+            // in Bewegungsrichtung zuführen -> Amplitude wächst durchs Hin-und-her-
+            // Schwingen. Eine konstante Kraft in Tastenrichtung würde dagegen nur die
+            // Ruhelage verschieben (Festkleben am Umkehrpunkt).
+            float omega = _pendulum.AngularVelocity;
+            float pump = 0f;
+            if (Ctx.MoveInput != 0f && !Mathf.Approximately(omega, 0f)
+                && Mathf.Sign(Ctx.MoveInput) == Mathf.Sign(omega))
+            {
+                pump = cfg.swingPumpAccel * Mathf.Sign(omega);
+            }
+
+            _pendulum.Step(dt, cfg.vineGravity, pump);
+            Ctx.SetPosition(_pendulum.PositionFrom(_vine.PivotPosition));
         }
 
         private void Release(PlayerMovementConfig cfg)
