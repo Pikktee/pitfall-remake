@@ -59,6 +59,6 @@ namespace Pitfall.Player
 
         [Header("Leiter / Klettern")]
         [Tooltip("Klettergeschwindigkeit (Einheiten/Sekunde) auf der Leiter.")]
-        public float climbSpeed = 4.5f;
+        public float climbSpeed = 7f;
     }
 }

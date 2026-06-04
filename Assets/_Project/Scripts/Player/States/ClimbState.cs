@@ -43,21 +43,28 @@ namespace Pitfall.Player.States
                 return;
             }
 
-            // Sprungtaste -> von der Leiter abspringen.
-            if (Ctx.JumpBuffered)
+            PlayerMovementConfig cfg = Ctx.Config;
+            bool atTop = Ctx.Position.y >= _ladder.TopY - EndEpsilon;
+            bool atBottom = Ctx.Position.y <= _ladder.BottomY + EndEpsilon;
+
+            // Absprung von der Leiter: richtungsgebunden (diagonal). Per Sprungtaste
+            // jederzeit; oben zusätzlich per seitlicher Eingabe, weil der Leiterkopf
+            // über dem Loch hängt (kein fester Boden zum bloßen Hintreten). So kommt
+            // man von oben mit Schwung auf die Plattformen.
+            if (Ctx.JumpBuffered || (atTop && Ctx.MoveInput != 0f))
             {
-                Dismount(PlayerStateId.Jump);
+                Ctx.SetBodyKinematic(false);
+                Ctx.SetVelocityX(Ctx.MoveInput * cfg.moveSpeed);
+                // JumpState.Enter setzt die Aufwärtsgeschwindigkeit und verbraucht den Buffer.
+                Machine.Change(PlayerStateId.Jump);
                 return;
             }
 
-            // An einem Ende angekommen und seitliche Eingabe -> heraustreten
-            // (auf die Oberfläche bzw. den Untergrund-Boden) mit etwas Schwung.
-            bool atTop = Ctx.Position.y >= _ladder.TopY - EndEpsilon;
-            bool atBottom = Ctx.Position.y <= _ladder.BottomY + EndEpsilon;
-            if ((atTop || atBottom) && Ctx.MoveInput != 0f)
+            // Unten seitlich heraustreten: der Untergrund-Boden trägt direkt.
+            if (atBottom && Ctx.MoveInput != 0f)
             {
                 Ctx.SetBodyKinematic(false);
-                Ctx.SetVelocity(new Vector2(Ctx.MoveInput * Ctx.Config.moveSpeed, 0f));
+                Ctx.SetVelocity(new Vector2(Ctx.MoveInput * cfg.moveSpeed, 0f));
                 Machine.Change(PlayerStateId.Run);
             }
         }

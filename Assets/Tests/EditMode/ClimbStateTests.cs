@@ -156,7 +156,7 @@ namespace Pitfall.Tests
         }
 
         [Test]
-        public void Climb_StepOff_AtTop_WithHorizontalInput_ToRun()
+        public void Climb_StepOff_AtTop_WithHorizontalInput_DiagonalJump()
         {
             _sm.Start(PlayerStateId.Idle);
             AttachLadder(centerX: 0f, topY: 1f, bottomY: -5f);
@@ -164,7 +164,25 @@ namespace Pitfall.Tests
             _ctx.ClimbInput = 1f;
             _sm.Tick(0.016f); // -> Climb (Enter rastet bei y=1=Top ein)
 
-            _ctx.MoveInput = 1f; // seitlich heraustreten
+            _ctx.MoveInput = 1f; // oben seitlich heraus -> diagonaler Absprung
+            _sm.Tick(0.016f);
+
+            Assert.AreEqual(PlayerStateId.Jump, _sm.CurrentId);
+            Assert.IsFalse(_ctx.IsKinematic);
+            Assert.Greater(_ctx.Velocity.x, 0f); // horizontaler Schwung (diagonal)
+            Assert.Greater(_ctx.Velocity.y, 0f); // Aufwärts-Impuls (JumpState)
+        }
+
+        [Test]
+        public void Climb_StepOff_AtBottom_WithHorizontalInput_ToRun()
+        {
+            _sm.Start(PlayerStateId.Idle);
+            AttachLadder(centerX: 0f, topY: 5f, bottomY: -1f);
+            _ctx.Position = new Vector2(0f, -1f); // bereits an der Unterkante
+            _ctx.ClimbInput = -1f;
+            _sm.Tick(0.016f); // -> Climb (Enter rastet bei y=-1=Bottom ein)
+
+            _ctx.MoveInput = 1f; // unten seitlich heraustreten
             _sm.Tick(0.016f);
 
             Assert.AreEqual(PlayerStateId.Run, _sm.CurrentId);

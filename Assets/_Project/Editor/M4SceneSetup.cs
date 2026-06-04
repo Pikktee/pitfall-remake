@@ -46,7 +46,7 @@ namespace Pitfall.EditorTools
             CreateLevel(square, groundLayer);
             CreateLadder(square);
             CreateScorpion(square);
-            M2SceneSetup.CreateDeathZone(square);
+            CreateDeathZone();
 
             GameObject player = M1SceneSetup.CreatePlayer(square, config, groundLayer);
             var spawn = new GameObject("SpawnPoint");
@@ -134,6 +134,20 @@ namespace Pitfall.EditorTools
             sr.sprite = square;
             sr.color = color;
             sr.sortingOrder = 0; // hinter dem Spieler (sortingOrder 10)
+        }
+
+        private static void CreateDeathZone()
+        {
+            // Tief unter dem Untergrund-Boden (-9), damit man dort NICHT stirbt;
+            // fängt nur echtes Ins-Bodenlose-Fallen ab.
+            var go = new GameObject("DeathZone");
+            go.transform.position = new Vector3(0f, -20f, 0f);
+
+            var col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(120f, 4f);
+
+            go.AddComponent<DeathZone>();
         }
 
         private static void CreateScorpion(Sprite square)
