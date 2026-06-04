@@ -22,6 +22,12 @@ namespace Pitfall.Player
         /// <summary>Greifbare Liane, die der Spieler gerade berührt (null, wenn keine bzw. während des Regrab-Cooldowns).</summary>
         IVine ActiveVine { get; }
 
+        /// <summary>Vertikale Eingabe (Klettern), bereits auf -1, 0 oder +1 normalisiert.</summary>
+        float ClimbInput { get; }
+
+        /// <summary>Leiter, deren Greifzone der Spieler gerade berührt (null, wenn keine).</summary>
+        ILadder ActiveLadder { get; }
+
         /// <summary>True, solange der Boden-Check Bodenkontakt meldet.</summary>
         bool IsGrounded { get; }
 

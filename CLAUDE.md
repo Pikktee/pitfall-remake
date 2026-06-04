@@ -54,19 +54,19 @@ Pitfall-Remake auf Unity-Basis. Ausrichtung (mit dem Nutzer abgestimmt):
 Code unter `Assets/_Project/`, aufgeteilt über Assembly Definitions:
 
 - **`Assets/_Project/Scripts/`** → asmdef `Pitfall.Gameplay` (referenziert `Unity.InputSystem`). Runtime-Code.
-  - `Player/` — `PlayerController` (MonoBehaviour, Dynamic `Rigidbody2D`, velocity-gesteuert + `OverlapCircle`-Ground-Check) implementiert `IPlayerContext`. Die **State Machine** (`PlayerStateMachine` + States unter `Player/States/`) ist eine reine C#-Klasse, die nur auf `IPlayerContext` arbeitet — dadurch ohne Szene testbar. States bisher: `Idle · Run · Jump · Fall · Swing · Dead` (geplant: `Climb · Hurt`).
+  - `Player/` — `PlayerController` (MonoBehaviour, Dynamic `Rigidbody2D`, velocity-gesteuert + `OverlapCircle`-Ground-Check) implementiert `IPlayerContext`. Die **State Machine** (`PlayerStateMachine` + States unter `Player/States/`) ist eine reine C#-Klasse, die nur auf `IPlayerContext` arbeitet — dadurch ohne Szene testbar. States bisher: `Idle · Run · Jump · Fall · Swing · Climb · Dead` (geplant: `Hurt`). `ClimbState` arbeitet (wie `SwingState`) kinematisch: rastet auf die Schacht-Mitte ein, vertikale Eingabe bewegt zwischen Ober-/Unterkante, Verlassen per Sprung, seitlichem Heraustreten oder Verlassen der Leiterzone.
   - `MovementMath`, `Pendulum` — reine, testbare Bewegungs-/Pendel-Mathematik (kein MonoBehaviour). `SwingState` nutzt `Pendulum` fürs Lianen-Schwingen: greift kinematisch, folgt dem Pendel, überträgt beim Loslassen die Tangentialgeschwindigkeit.
-  - `World/` — `IVine`/`Vine` (Liane: Aufhängepunkt + Greifzonen-Trigger).
+  - `World/` — `IVine`/`Vine` (Liane: Aufhängepunkt + Greifzonen-Trigger), `ILadder`/`Ladder` (Leiter: Schacht-Trigger + Ober-/Unterkante als Welt-Y).
 - **`Assets/_Project/Editor/`** → asmdef `Pitfall.Editor` (referenziert `Pitfall.Gameplay`, `Unity.Cinemachine`). Editor-Tools, u. a. `M1SceneSetup`.
 - **`Assets/Tests/EditMode/`** → asmdef `Pitfall.Tests.EditMode`. Reine Logik (State-Übergänge, MovementMath) mit Fake-`IPlayerContext`. PlayMode-Tests (physik-/szenenabhängig) folgen unter `Assets/Tests/PlayMode/`.
 - **`Assets/_Project/ScriptableObjects/`** — datengetriebenes Tuning, z. B. `PlayerMovementConfig.asset` (Movement-Parameter, Coyote-Time, Jump-Buffer, „better gravity").
   - `Core/` — `GameSession` (reine Logik: Leben/Score/Game-Over, testbar) + `GameManager` (MonoBehaviour: Tod → Respawn / Game-Over) + `IDamageable`.
-  - `Hazards/` — `Hazard`-Basis (Trigger + "Player"-Tag-Erkennung → `IHazard.Affect`), `LethalHazard`, `DeathZone` (Sturz/Loch), `RollingLog` (rollender Baumstamm, kinematischer Rigidbody2D).
-- **`Assets/_Project/Scenes/`** — `M1_Playground.unity` (Bewegung), `M2_Playground.unity` (Hazards/Tod/Respawn), `M3_Playground.unity` (Lianen-Schwingen). **Nicht von Hand aufbauen**: per `Tools → Pitfall → Setup M1/M2/M3 Scene` bzw. `-executeMethod Pitfall.EditorTools.M{1,2,3}SceneSetup.Build` regenerieren. M2/M3 verwenden die `internal`-Helfer aus `M1SceneSetup` (und `M2SceneSetup`) wieder.
+  - `Hazards/` — `Hazard`-Basis (Trigger + "Player"-Tag-Erkennung → `IHazard.Affect`), `LethalHazard`, `DeathZone` (Sturz/Loch), `RollingLog` (rollender Baumstamm, durchlaufend), `Scorpion` (patrouilliert hin/her zwischen zwei Grenzen, kehrt um). Bewegte Hazards nutzen einen kinematischen Rigidbody2D.
+- **`Assets/_Project/Scenes/`** — `M1_Playground.unity` (Bewegung), `M2_Playground.unity` (Hazards/Tod/Respawn), `M3_Playground.unity` (Lianen-Schwingen), `M4_Playground.unity` (Untergrund-Ebene: Loch + Leiter + Skorpion). **Nicht von Hand aufbauen**: per `Tools → Pitfall → Setup M1/M2/M3/M4 Scene` (oder `Setup All Scenes`) bzw. `-executeMethod Pitfall.EditorTools.M{1,2,3,4}SceneSetup.Build` regenerieren. M2/M3/M4 verwenden die `internal`-Helfer aus `M1SceneSetup` (und `M2SceneSetup`) wieder.
 
 Prinzip: Spiel-/Übergangslogik bleibt von Unity-Typen entkoppelt (arbeitet auf Interfaces/POCOs), damit sie als schnelle EditMode-Tests prüfbar ist; MonoBehaviours sind dünne Adapter (Input lesen, Physik anwenden, Logik antreiben).
 
-Geplante weitere Subsysteme: Ausbau von `World/` (zwei Tilemap-Ebenen, Leitern), weitere Hazards (Feuer, Teer/Treibsand, Krokodile, Schlangen, Skorpione), `UI/` (HUD: Timer/Score/Leben).
+Geplante weitere Subsysteme: Ausbau von `World/` (zwei Tilemap-Ebenen, Tunnel), weitere Hazards (Feuer, Teer/Treibsand, Krokodile, Schlangen), `UI/` (HUD: Timer/Score/Leben).
 
 ### Fallstrick: Asset-Referenzen in Editor-Setup-Scripts
 

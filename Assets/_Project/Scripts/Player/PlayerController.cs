@@ -27,6 +27,7 @@ namespace Pitfall.Player
         private PlayerHealth _health;
 
         private float _moveInput;
+        private float _climbInput;
         private bool _jumpHeld;
         private float _jumpBufferCounter;
         private float _timeSinceGrounded;
@@ -35,6 +36,7 @@ namespace Pitfall.Player
 
         private IVine _overlappingVine;
         private float _vineCooldown;
+        private ILadder _overlappingLadder;
 
         public PlayerStateMachine Machine => _machine;
 
@@ -45,10 +47,12 @@ namespace Pitfall.Player
         public Vector2 Velocity => _rb.linearVelocity;
         public bool IsGrounded => _isGrounded;
         public float MoveInput => _moveInput;
+        public float ClimbInput => _climbInput;
         public bool JumpBuffered => _jumpBufferCounter > 0f;
         public bool JumpHeld => _jumpHeld;
         public float TimeSinceGrounded => _timeSinceGrounded;
         public IVine ActiveVine => _vineCooldown > 0f ? null : _overlappingVine;
+        public ILadder ActiveLadder => _overlappingLadder;
         public void ConsumeJumpBuffer() => _jumpBufferCounter = 0f;
         public void SetVelocity(Vector2 velocity) => _rb.linearVelocity = velocity;
         public void SetVelocityX(float x) => _rb.linearVelocity = new Vector2(x, _rb.linearVelocity.y);
@@ -159,6 +163,10 @@ namespace Pitfall.Player
             var vine = other.GetComponentInParent<IVine>();
             if (vine != null)
                 _overlappingVine = vine;
+
+            var ladder = other.GetComponentInParent<ILadder>();
+            if (ladder != null)
+                _overlappingLadder = ladder;
         }
 
         private void OnTriggerExit2D(Collider2D other)
@@ -166,12 +174,17 @@ namespace Pitfall.Player
             var vine = other.GetComponentInParent<IVine>();
             if (vine != null && ReferenceEquals(vine, _overlappingVine))
                 _overlappingVine = null;
+
+            var ladder = other.GetComponentInParent<ILadder>();
+            if (ladder != null && ReferenceEquals(ladder, _overlappingLadder))
+                _overlappingLadder = null;
         }
 
         private void ReadInput()
         {
             Vector2 move = _input.Player.Move.ReadValue<Vector2>();
             _moveInput = Mathf.Abs(move.x) < config.inputDeadzone ? 0f : Mathf.Sign(move.x);
+            _climbInput = Mathf.Abs(move.y) < config.inputDeadzone ? 0f : Mathf.Sign(move.y);
             _jumpHeld = _input.Player.Jump.IsPressed();
 
             if (_input.Player.Jump.WasPressedThisFrame())

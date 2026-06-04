@@ -15,6 +15,12 @@ namespace Pitfall.Player.States
 
         public override void Tick(float dt)
         {
+            if (WantsClimb())
+            {
+                Machine.Change(PlayerStateId.Climb);
+                return;
+            }
+
             if (Ctx.ActiveVine != null)
             {
                 Machine.Change(PlayerStateId.Swing);

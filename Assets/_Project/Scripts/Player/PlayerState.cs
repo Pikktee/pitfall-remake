@@ -36,6 +36,12 @@ namespace Pitfall.Player
             return Ctx.JumpBuffered && Ctx.TimeSinceGrounded <= Ctx.Config.coyoteTime;
         }
 
+        /// <summary>An einer Leiter und vertikale Eingabe anliegend -> klettern.</summary>
+        protected bool WantsClimb()
+        {
+            return Ctx.ActiveLadder != null && Ctx.ClimbInput != 0f;
+        }
+
         /// <summary>Gemeinsame horizontale Bewegung: am Boden mit Accel/Decel, in der Luft mit Luftkontrolle.</summary>
         protected void ApplyHorizontalMovement(float dt)
         {

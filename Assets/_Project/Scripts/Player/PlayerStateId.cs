@@ -8,6 +8,7 @@ namespace Pitfall.Player
         Jump,
         Fall,
         Swing,
+        Climb,
         Dead
     }
 }

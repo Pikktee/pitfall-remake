@@ -56,5 +56,9 @@ namespace Pitfall.Player
         public float maxSwingAngle = 100f;
         [Tooltip("Sperre nach dem Loslassen, bevor erneut gegriffen werden kann.")]
         public float vineRegrabCooldown = 0.35f;
+
+        [Header("Leiter / Klettern")]
+        [Tooltip("Klettergeschwindigkeit (Einheiten/Sekunde) auf der Leiter.")]
+        public float climbSpeed = 4.5f;
     }
 }

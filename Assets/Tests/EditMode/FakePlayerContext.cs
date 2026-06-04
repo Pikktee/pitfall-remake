@@ -20,6 +20,8 @@ namespace Pitfall.Tests
         public bool JumpHeld { get; set; }
         public float TimeSinceGrounded { get; set; }
         public IVine ActiveVine { get; set; }
+        public float ClimbInput { get; set; }
+        public ILadder ActiveLadder { get; set; }
 
         public int JumpBufferConsumedCount { get; private set; }
         public bool IsKinematic { get; private set; }
