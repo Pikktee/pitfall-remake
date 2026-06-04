@@ -53,6 +53,7 @@ namespace Pitfall.EditorTools
             cam.orthographicSize = 6f;
             cam.backgroundColor = new Color(0.16f, 0.18f, 0.25f);
             go.transform.position = new Vector3(0f, 2f, -10f);
+            go.AddComponent<AudioListener>(); // ohne Listener keine Audioausgabe
         }
 
         private static void CreateMenuMusic()

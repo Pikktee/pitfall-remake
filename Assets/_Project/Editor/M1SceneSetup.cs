@@ -57,6 +57,9 @@ namespace Pitfall.EditorTools
             cam.backgroundColor = new Color(0.16f, 0.18f, 0.25f);
             cam.transform.position = new Vector3(0f, 2f, -10f);
             cameraGo.AddComponent<CinemachineBrain>();
+            // Ohne AudioListener gibt es keine Audioausgabe; AddComponent<Camera>()
+            // legt ihn (anders als das GameObject-Menü) NICHT automatisch an.
+            cameraGo.AddComponent<AudioListener>();
 
             var vcamGo = new GameObject("CM Follow Camera");
             vcam = vcamGo.AddComponent<CinemachineCamera>();
