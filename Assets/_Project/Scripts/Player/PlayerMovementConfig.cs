@@ -41,5 +41,19 @@ namespace Pitfall.Player
         [Range(0f, 0.3f)]
         [Tooltip("Zeitfenster, in dem ein zu früher Sprungdruck gepuffert wird.")]
         public float jumpBufferTime = 0.1f;
+
+        [Header("Vine / Swing")]
+        [Tooltip("Effektive Gravitation für das Pendel beim Lianen-Schwingen.")]
+        public float vineGravity = 30f;
+        [Tooltip("Dämpfung des Schwungs (0 = ungedämpft).")]
+        public float swingDamping = 0.3f;
+        [Tooltip("Anschub des Schwungs durch Move-Input (Winkelbeschleunigung).")]
+        public float swingPumpAccel = 6f;
+        [Tooltip("Multiplikator auf die Geschwindigkeit beim Loslassen.")]
+        public float swingReleaseBoost = 1.1f;
+        [Tooltip("Minimale Seillänge beim Greifen.")]
+        public float vineMinLength = 1f;
+        [Tooltip("Sperre nach dem Loslassen, bevor erneut gegriffen werden kann.")]
+        public float vineRegrabCooldown = 0.35f;
     }
 }

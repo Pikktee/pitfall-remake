@@ -58,6 +58,7 @@ namespace Pitfall.Player
             machine.Register(new RunState(machine));
             machine.Register(new JumpState(machine));
             machine.Register(new FallState(machine));
+            machine.Register(new SwingState(machine));
             machine.Register(new DeadState(machine));
             return machine;
         }

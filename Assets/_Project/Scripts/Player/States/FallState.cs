@@ -9,6 +9,12 @@ namespace Pitfall.Player.States
 
         public override void Tick(float dt)
         {
+            if (Ctx.ActiveVine != null)
+            {
+                Machine.Change(PlayerStateId.Swing);
+                return;
+            }
+
             // Zuerst Sprung prüfen: deckt Coyote-Sprung (gerade Kante verlassen)
             // und gepufferten Sprung im Landemoment ab.
             if (CanJump())

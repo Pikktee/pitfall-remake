@@ -15,6 +15,12 @@ namespace Pitfall.Player.States
 
         public override void Tick(float dt)
         {
+            if (Ctx.ActiveVine != null)
+            {
+                Machine.Change(PlayerStateId.Swing);
+                return;
+            }
+
             if (Ctx.Velocity.y <= 0f)
             {
                 Machine.Change(PlayerStateId.Fall);

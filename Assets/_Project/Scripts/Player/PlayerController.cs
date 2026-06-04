@@ -1,4 +1,5 @@
 using Pitfall.InputControls;
+using Pitfall.World;
 using UnityEngine;
 
 namespace Pitfall.Player
@@ -32,20 +33,32 @@ namespace Pitfall.Player
         private bool _isGrounded;
         private int _facing = 1;
 
+        private IVine _overlappingVine;
+        private float _vineCooldown;
+
         public PlayerStateMachine Machine => _machine;
 
         // ---- IPlayerContext ----
         public PlayerMovementConfig Config => config;
+        public Vector2 Position => transform.position;
         public Vector2 Velocity => _rb.linearVelocity;
         public bool IsGrounded => _isGrounded;
         public float MoveInput => _moveInput;
         public bool JumpBuffered => _jumpBufferCounter > 0f;
         public bool JumpHeld => _jumpHeld;
         public float TimeSinceGrounded => _timeSinceGrounded;
+        public IVine ActiveVine => _vineCooldown > 0f ? null : _overlappingVine;
         public void ConsumeJumpBuffer() => _jumpBufferCounter = 0f;
         public void SetVelocity(Vector2 velocity) => _rb.linearVelocity = velocity;
         public void SetVelocityX(float x) => _rb.linearVelocity = new Vector2(x, _rb.linearVelocity.y);
         public void SetVelocityY(float y) => _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, y);
+        public void SetPosition(Vector2 position) => _rb.position = position;
+        public void StartVineCooldown() => _vineCooldown = config.vineRegrabCooldown;
+
+        public void SetBodyKinematic(bool kinematic)
+        {
+            _rb.bodyType = kinematic ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
+        }
 
         private void Awake()
         {
@@ -110,6 +123,9 @@ namespace Pitfall.Player
 
         private void Update()
         {
+            if (_vineCooldown > 0f)
+                _vineCooldown = Mathf.Max(0f, _vineCooldown - Time.deltaTime);
+
             ReadInput();
             UpdateFacing();
             _machine.Tick(Time.deltaTime);
@@ -119,8 +135,28 @@ namespace Pitfall.Player
         {
             UpdateGrounded();
             _machine.FixedTick(Time.fixedDeltaTime);
-            ApplyBetterGravity();
-            ClampFallSpeed();
+
+            // Gravitations-Tuning nur für den dynamischen Körper; beim Schwingen
+            // ist er kinematisch und wird direkt positioniert.
+            if (_rb.bodyType == RigidbodyType2D.Dynamic)
+            {
+                ApplyBetterGravity();
+                ClampFallSpeed();
+            }
+        }
+
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            var vine = other.GetComponentInParent<IVine>();
+            if (vine != null)
+                _overlappingVine = vine;
+        }
+
+        private void OnTriggerExit2D(Collider2D other)
+        {
+            var vine = other.GetComponentInParent<IVine>();
+            if (vine != null && ReferenceEquals(vine, _overlappingVine))
+                _overlappingVine = null;
         }
 
         private void ReadInput()

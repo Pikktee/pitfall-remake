@@ -1,3 +1,4 @@
+using Pitfall.World;
 using UnityEngine;
 
 namespace Pitfall.Player
@@ -11,7 +12,12 @@ namespace Pitfall.Player
     {
         PlayerMovementConfig Config { get; }
 
+        Vector2 Position { get; }
+
         Vector2 Velocity { get; }
+
+        /// <summary>Greifbare Liane, die der Spieler gerade berührt (null, wenn keine bzw. während des Regrab-Cooldowns).</summary>
+        IVine ActiveVine { get; }
 
         /// <summary>True, solange der Boden-Check Bodenkontakt meldet.</summary>
         bool IsGrounded { get; }
@@ -34,5 +40,14 @@ namespace Pitfall.Player
         void SetVelocity(Vector2 velocity);
         void SetVelocityX(float x);
         void SetVelocityY(float y);
+
+        /// <summary>Schaltet den Körper kinematisch (Schwingen) bzw. zurück auf dynamisch.</summary>
+        void SetBodyKinematic(bool kinematic);
+
+        /// <summary>Setzt die Position direkt (während des Schwingens, Körper ist kinematisch).</summary>
+        void SetPosition(Vector2 position);
+
+        /// <summary>Startet die Sperre, die ein sofortiges erneutes Greifen nach dem Loslassen verhindert.</summary>
+        void StartVineCooldown();
     }
 }

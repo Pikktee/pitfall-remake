@@ -69,7 +69,7 @@ namespace Pitfall.EditorTools
                 center: new Vector2(6f, 2.5f), size: new Vector2(4f, 0.5f));
         }
 
-        private static void CreateDeathZone(Sprite square)
+        internal static void CreateDeathZone(Sprite square)
         {
             var go = new GameObject("DeathZone");
             go.transform.position = new Vector3(0f, -8f, 0f);
@@ -107,7 +107,7 @@ namespace Pitfall.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void CreateGameManager(GameObject player, Transform spawnPoint)
+        internal static void CreateGameManager(GameObject player, Transform spawnPoint)
         {
             var go = new GameObject("GameManager");
             var gm = go.AddComponent<GameManager>();
