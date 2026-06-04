@@ -15,6 +15,7 @@ namespace Pitfall.EditorTools
             M4SceneSetup.Build();
             M5SceneSetup.Build();
             M6SceneSetup.Build();
+            Level1Setup.Build();
             Debug.Log("[SceneSetupAll] Alle Szenen neu erstellt.");
         }
     }

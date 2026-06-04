@@ -63,7 +63,7 @@ namespace Pitfall.EditorTools
             Debug.Log($"[M3SceneSetup] Szene erstellt: {ScenePath}");
         }
 
-        private static void CreateVine(string name, float x, float pivotY,
+        internal static void CreateVine(string name, float x, float pivotY,
             float length, float grabWidth)
         {
             var go = new GameObject(name);

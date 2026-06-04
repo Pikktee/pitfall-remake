@@ -123,5 +123,33 @@ namespace Pitfall.Tests
             Assert.IsFalse(session.IsGameOver);
             Assert.IsFalse(session.IsEnded);
         }
+
+        [Test]
+        public void ReachGoal_Wins_AndFiresWon()
+        {
+            var session = new GameSession(3, totalTreasures: 5); // nicht alle Schätze nötig
+            int won = 0;
+            session.Won += () => won++;
+
+            session.ReachGoal();
+
+            Assert.IsTrue(session.IsWon);
+            Assert.IsTrue(session.IsEnded);
+            Assert.AreEqual(1, won);
+        }
+
+        [Test]
+        public void ReachGoal_AfterEnded_Ignored()
+        {
+            var session = new GameSession(1);
+            session.LoseLife(); // -> Game Over
+            int won = 0;
+            session.Won += () => won++;
+
+            session.ReachGoal();
+
+            Assert.IsFalse(session.IsWon);
+            Assert.AreEqual(0, won);
+        }
     }
 }

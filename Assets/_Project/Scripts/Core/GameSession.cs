@@ -95,6 +95,15 @@ namespace Pitfall.Core
             }
         }
 
+        /// <summary>Levelziel erreicht: gewinnt die Runde (unabhängig von den Schätzen).</summary>
+        public void ReachGoal()
+        {
+            if (IsEnded)
+                return;
+            IsWon = true;
+            Won?.Invoke();
+        }
+
         /// <summary>Lässt den Countdown um dt laufen. Bei 0 endet die Runde (Game-Over).</summary>
         public void Tick(float dt)
         {

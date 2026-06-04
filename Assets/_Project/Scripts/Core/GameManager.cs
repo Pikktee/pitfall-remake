@@ -1,6 +1,7 @@
 using System.Collections;
 using Pitfall.Collectibles;
 using Pitfall.Player;
+using Pitfall.World;
 using UnityEngine;
 
 namespace Pitfall.Core
@@ -35,6 +36,9 @@ namespace Pitfall.Core
 
             foreach (var treasure in treasures)
                 treasure.Collected += OnTreasureCollected;
+
+            foreach (var exit in FindObjectsByType<LevelExit>(FindObjectsSortMode.None))
+                exit.Reached += () => _session.ReachGoal();
 
             _session.LivesChanged += lives => Debug.Log($"[GameManager] Leben: {lives}");
             _session.GameOver += HandleGameOver;

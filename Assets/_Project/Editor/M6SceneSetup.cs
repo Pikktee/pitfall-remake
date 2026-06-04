@@ -71,7 +71,7 @@ namespace Pitfall.EditorTools
             Debug.Log($"[M6SceneSetup] Szene erstellt: {ScenePath}");
         }
 
-        private static void CreateSnake(Sprite square, Vector2 pos)
+        internal static void CreateSnake(Sprite square, Vector2 pos)
         {
             var go = new GameObject("Snake");
             go.transform.position = pos;
@@ -95,7 +95,7 @@ namespace Pitfall.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void CreateFire(Sprite square, Vector2 pos)
+        internal static void CreateFire(Sprite square, Vector2 pos)
         {
             var go = new GameObject("Fire");
             go.transform.position = pos;
@@ -121,7 +121,7 @@ namespace Pitfall.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void CreateTarPit(Sprite square, Vector2 pos)
+        internal static void CreateTarPit(Sprite square, Vector2 pos)
         {
             var go = new GameObject("TarPit");
             go.transform.position = pos;
@@ -150,7 +150,7 @@ namespace Pitfall.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void CreateCrocodile(Sprite square, Vector2 pos)
+        internal static void CreateCrocodile(Sprite square, Vector2 pos)
         {
             var go = new GameObject("Crocodile");
             go.transform.position = pos;

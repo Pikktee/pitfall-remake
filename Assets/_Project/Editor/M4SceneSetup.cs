@@ -44,8 +44,8 @@ namespace Pitfall.EditorTools
 
             M1SceneSetup.CreateCameraRig(out CinemachineCamera vcam);
             CreateLevel(square, groundLayer);
-            CreateLadder(square);
-            CreateScorpion(square);
+            CreateLadder(square, LadderX, LadderTopY, LadderBottomY);
+            CreateScorpion(square, new Vector2(6f, LadderBottomY), minX: -18f, maxX: 18f);
             CreateDeathZone();
 
             GameObject player = M1SceneSetup.CreatePlayer(square, config, groundLayer);
@@ -89,13 +89,13 @@ namespace Pitfall.EditorTools
                 center: new Vector2(21f, -5f), size: new Vector2(2f, 8f));
         }
 
-        private static void CreateLadder(Sprite square)
+        internal static void CreateLadder(Sprite square, float ladderX, float topY, float bottomY)
         {
-            float shaftHeight = LadderTopY - LadderBottomY; // 9
-            float midY = (LadderTopY + LadderBottomY) * 0.5f;
+            float shaftHeight = topY - bottomY;
+            float midY = (topY + bottomY) * 0.5f;
 
             var go = new GameObject("Ladder");
-            go.transform.position = new Vector3(LadderX, midY, 0f);
+            go.transform.position = new Vector3(ladderX, midY, 0f);
 
             // Greifzone als Trigger entlang des Schachts. Etwas breiter als das
             // Loch (±1), damit man die Leiter noch vom festen Bodenrand greifen
@@ -106,8 +106,8 @@ namespace Pitfall.EditorTools
 
             var ladder = go.AddComponent<Ladder>();
             var so = new SerializedObject(ladder);
-            so.FindProperty("topY").floatValue = LadderTopY;
-            so.FindProperty("bottomY").floatValue = LadderBottomY;
+            so.FindProperty("topY").floatValue = topY;
+            so.FindProperty("bottomY").floatValue = bottomY;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             // Optik: zwei Holme + Sprossen (Platzhalter aus dem Square-Sprite).
@@ -136,7 +136,7 @@ namespace Pitfall.EditorTools
             sr.sortingOrder = 0; // hinter dem Spieler (sortingOrder 10)
         }
 
-        private static void CreateDeathZone()
+        internal static void CreateDeathZone()
         {
             // Tief unter dem Untergrund-Boden (-9), damit man dort NICHT stirbt;
             // fängt nur echtes Ins-Bodenlose-Fallen ab.
@@ -150,10 +150,10 @@ namespace Pitfall.EditorTools
             go.AddComponent<DeathZone>();
         }
 
-        private static void CreateScorpion(Sprite square)
+        internal static void CreateScorpion(Sprite square, Vector2 pos, float minX, float maxX)
         {
             var go = new GameObject("Scorpion");
-            go.transform.position = new Vector3(6f, LadderBottomY, 0f);
+            go.transform.position = pos;
             go.transform.localScale = new Vector3(1f, 0.6f, 1f);
 
             var sr = go.AddComponent<SpriteRenderer>();
@@ -170,8 +170,8 @@ namespace Pitfall.EditorTools
             var scorpion = go.AddComponent<Scorpion>();
             var so = new SerializedObject(scorpion);
             so.FindProperty("speed").floatValue = 2.5f;
-            so.FindProperty("minX").floatValue = -18f;
-            so.FindProperty("maxX").floatValue = 18f;
+            so.FindProperty("minX").floatValue = minX;
+            so.FindProperty("maxX").floatValue = maxX;
             so.FindProperty("startDirection").intValue = -1;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
