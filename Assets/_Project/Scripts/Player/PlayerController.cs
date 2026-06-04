@@ -140,7 +140,13 @@ namespace Pitfall.Player
             // ist er kinematisch und wird direkt positioniert.
             if (_rb.bodyType == RigidbodyType2D.Dynamic)
             {
-                ApplyBetterGravity();
+                // Am Boden konstante Basis-Gravitation – verhindert das Zittern
+                // durch ständiges Umschalten der Gravitationsskala im Bodenkontakt.
+                if (_isGrounded)
+                    _rb.gravityScale = config.baseGravityScale;
+                else
+                    ApplyBetterGravity();
+
                 ClampFallSpeed();
             }
         }

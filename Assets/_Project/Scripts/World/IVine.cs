@@ -11,7 +11,7 @@ namespace Pitfall.World
         /// <summary>Richtet das sichtbare Seil vom Aufhängepunkt zur Spielerposition aus (beim Schwingen).</summary>
         void SetRopeTip(Vector2 worldTip);
 
-        /// <summary>Setzt das Seil zurück in die senkrechte Ruhelage (nach dem Loslassen).</summary>
-        void ReleaseRope();
+        /// <summary>Gibt das Seil frei; es schwingt mit der übergebenen Winkelgeschwindigkeit eigenständig aus.</summary>
+        void ReleaseRope(float angularVelocity);
     }
 }

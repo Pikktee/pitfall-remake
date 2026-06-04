@@ -24,12 +24,17 @@ namespace Pitfall.Player.States
             PlayerMovementConfig cfg = Ctx.Config;
             _vine = Ctx.ActiveVine;
 
+            // Feste Seillänge (= Lianenlänge): der Spieler hängt am Seilende,
+            // das Seil schrumpft nicht. ω aus der tangentialen Geschwindigkeit.
             _pendulum = Pendulum.FromGrab(
                 _vine.PivotPosition, Ctx.Position, Ctx.Velocity,
-                _vine.Length, cfg.vineMinLength, cfg.swingDamping);
+                _vine.Length, _vine.Length, cfg.swingDamping);
+            _pendulum.MaxAngle = cfg.maxSwingAngle * Mathf.Deg2Rad;
 
             Ctx.SetBodyKinematic(true);
-            _vine.SetRopeTip(Ctx.Position);
+            Vector2 start = _pendulum.PositionFrom(_vine.PivotPosition);
+            Ctx.SetPosition(start);
+            _vine.SetRopeTip(start);
             // Einen evtl. gepufferten Sprung (vom Heransprung) verwerfen,
             // damit nicht im selben Moment wieder losgelassen wird.
             Ctx.ConsumeJumpBuffer();
@@ -37,7 +42,8 @@ namespace Pitfall.Player.States
 
         public override void Exit()
         {
-            _vine.ReleaseRope();
+            // Liane schwingt mit der Restgeschwindigkeit eigenständig weiter.
+            _vine.ReleaseRope(_pendulum.AngularVelocity);
         }
 
         public override void Tick(float dt)

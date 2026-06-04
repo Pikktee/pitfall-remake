@@ -17,6 +17,9 @@ namespace Pitfall.Player
         public float AngularVelocity; // rad/s
         public float Damping;         // 1/s
 
+        /// <summary>Maximaler Auslenkwinkel (rad). Verhindert einen Überschlag; Standard: kein Limit.</summary>
+        public float MaxAngle = Mathf.PI;
+
         /// <summary>Integriert einen Zeitschritt (semi-implizit). pumpAccel = Spieler-Anschub.</summary>
         public void Step(float dt, float gravity, float pumpAccel = 0f)
         {
@@ -25,6 +28,24 @@ namespace Pitfall.Player
                           - Damping * AngularVelocity;
             AngularVelocity += alpha * dt;
             Angle += AngularVelocity * dt;
+            ClampToMaxAngle();
+        }
+
+        /// <summary>Hält den Winkel im erlaubten Bereich und stoppt am Anschlag (kein Überschlag).</summary>
+        private void ClampToMaxAngle()
+        {
+            if (Angle > MaxAngle)
+            {
+                Angle = MaxAngle;
+                if (AngularVelocity > 0f)
+                    AngularVelocity = 0f;
+            }
+            else if (Angle < -MaxAngle)
+            {
+                Angle = -MaxAngle;
+                if (AngularVelocity < 0f)
+                    AngularVelocity = 0f;
+            }
         }
 
         public Vector2 PositionFrom(Vector2 pivot)

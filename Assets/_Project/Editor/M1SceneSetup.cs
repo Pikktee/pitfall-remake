@@ -21,6 +21,7 @@ namespace Pitfall.EditorTools
         private const string ScenePath = "Assets/_Project/Scenes/M1_Playground.unity";
         private const string SpritePath = "Assets/_Project/Art/Square.png";
         private const string ConfigPath = "Assets/_Project/ScriptableObjects/PlayerMovementConfig.asset";
+        private const string FrictionlessPath = "Assets/_Project/Physics/Frictionless.physicsMaterial2D";
         private const string GroundLayerName = "Ground";
 
         [MenuItem("Tools/Pitfall/Setup M1 Scene")]
@@ -117,8 +118,11 @@ namespace Pitfall.EditorTools
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
-            var box = player.AddComponent<BoxCollider2D>();
-            box.size = new Vector2(0.9f, 1f);
+            // Kapsel (gerundet) + reibungsfreies Material -> kein "stick-slip"-Zittern.
+            var capsule = player.AddComponent<CapsuleCollider2D>();
+            capsule.size = new Vector2(0.8f, 1f);
+            capsule.direction = CapsuleDirection2D.Vertical;
+            capsule.sharedMaterial = GetOrCreateFrictionlessMaterial();
 
             var groundCheck = new GameObject("GroundCheck");
             groundCheck.transform.SetParent(player.transform);
@@ -179,6 +183,19 @@ namespace Pitfall.EditorTools
             // Szenen-Referenz auf das frische Asset als fileID 0 (null).
             AssetDatabase.SaveAssets();
             return AssetDatabase.LoadAssetAtPath<PlayerMovementConfig>(ConfigPath);
+        }
+
+        internal static PhysicsMaterial2D GetOrCreateFrictionlessMaterial()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(FrictionlessPath);
+            if (existing != null)
+                return existing;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(FrictionlessPath));
+            var material = new PhysicsMaterial2D("Frictionless") { friction = 0f, bounciness = 0f };
+            AssetDatabase.CreateAsset(material, FrictionlessPath);
+            AssetDatabase.SaveAssets();
+            return AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(FrictionlessPath);
         }
 
         internal static int EnsureLayer(string layerName)

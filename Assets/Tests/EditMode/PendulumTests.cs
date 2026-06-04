@@ -59,6 +59,27 @@ namespace Pitfall.Tests
         }
 
         [Test]
+        public void Step_ClampsToMaxAngle_NoOvershoot()
+        {
+            // Schnelle Rotation, enges Limit -> Winkel darf das Limit nicht überschreiten.
+            var p = new Pendulum
+            {
+                Length = 4f,
+                Angle = 1.0f,
+                AngularVelocity = 20f,
+                Damping = 0f,
+                MaxAngle = 1.2f
+            };
+
+            for (int i = 0; i < 20; i++)
+                p.Step(0.02f, gravity: 0f);
+
+            Assert.LessOrEqual(p.Angle, 1.2f + 0.0001f);
+            Assert.AreEqual(1.2f, p.Angle, 0.0001f);     // am Anschlag
+            Assert.AreEqual(0f, p.AngularVelocity, 0.0001f); // dort gestoppt
+        }
+
+        [Test]
         public void Step_Damping_ReducesAngularSpeedMagnitude()
         {
             var p = new Pendulum { Length = 4f, Angle = 0f, AngularVelocity = 2f, Damping = 5f };

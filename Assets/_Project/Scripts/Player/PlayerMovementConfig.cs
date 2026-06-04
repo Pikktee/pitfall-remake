@@ -51,8 +51,9 @@ namespace Pitfall.Player
         public float swingPumpAccel = 6f;
         [Tooltip("Multiplikator auf die Geschwindigkeit beim Loslassen.")]
         public float swingReleaseBoost = 1.1f;
-        [Tooltip("Minimale Seillänge beim Greifen.")]
-        public float vineMinLength = 1f;
+        [Range(20f, 175f)]
+        [Tooltip("Maximaler Auslenkwinkel (Grad). Verhindert einen Überschlag.")]
+        public float maxSwingAngle = 80f;
         [Tooltip("Sperre nach dem Loslassen, bevor erneut gegriffen werden kann.")]
         public float vineRegrabCooldown = 0.35f;
     }

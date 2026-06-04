@@ -43,8 +43,8 @@ namespace Pitfall.EditorTools
 
             M2SceneSetup.CreateDeathZone(square);
 
-            CreateVine(square, "Vine_A", x: 3f, pivotY: 6.5f, length: 5.5f, grabWidth: 3f);
-            CreateVine(square, "Vine_B", x: 7f, pivotY: 6.5f, length: 5.5f, grabWidth: 3f);
+            CreateVine("Vine_A", x: 3f, pivotY: 6.5f, length: 5.5f, grabWidth: 3f);
+            CreateVine("Vine_B", x: 7f, pivotY: 6.5f, length: 5.5f, grabWidth: 3f);
 
             GameObject player = M1SceneSetup.CreatePlayer(square, config, groundLayer);
             var spawn = new GameObject("SpawnPoint");
@@ -63,27 +63,20 @@ namespace Pitfall.EditorTools
             Debug.Log($"[M3SceneSetup] Szene erstellt: {ScenePath}");
         }
 
-        private static void CreateVine(Sprite square, string name, float x, float pivotY,
+        private static void CreateVine(string name, float x, float pivotY,
             float length, float grabWidth)
         {
             var go = new GameObject(name);
             go.transform.position = new Vector3(x, pivotY, 0f);
-
-            // Sichtbares Seil: dünner Balken vom Pivot nach unten.
-            var rope = new GameObject("Rope");
-            rope.transform.SetParent(go.transform);
-            rope.transform.localPosition = new Vector3(0f, -length * 0.5f, 0f);
-            rope.transform.localScale = new Vector3(0.15f, length, 1f);
-            var sr = rope.AddComponent<SpriteRenderer>();
-            sr.sprite = square;
-            sr.color = new Color(0.45f, 0.55f, 0.25f);
-            sr.sortingOrder = 1;
 
             // Greifzone als Trigger entlang des Seils.
             var col = go.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
             col.size = new Vector2(grabWidth, length);
             col.offset = new Vector2(0f, -length * 0.5f);
+
+            // Das sichtbare (gebogene) Seil rendert die Vine selbst über einen LineRenderer.
+            go.AddComponent<LineRenderer>();
 
             var vine = go.AddComponent<Vine>();
             var so = new SerializedObject(vine);

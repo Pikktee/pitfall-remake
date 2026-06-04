@@ -14,9 +14,14 @@ namespace Pitfall.Tests
 
             public Vector2 LastRopeTip { get; private set; }
             public int ReleaseRopeCount { get; private set; }
+            public float LastReleaseAngularVelocity { get; private set; }
 
             public void SetRopeTip(Vector2 worldTip) => LastRopeTip = worldTip;
-            public void ReleaseRope() => ReleaseRopeCount++;
+            public void ReleaseRope(float angularVelocity)
+            {
+                ReleaseRopeCount++;
+                LastReleaseAngularVelocity = angularVelocity;
+            }
         }
 
         private FakePlayerContext _ctx;
