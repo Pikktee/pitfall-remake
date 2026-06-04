@@ -81,6 +81,9 @@ namespace Pitfall.EditorTools
                 ("UndergroundFill", new Vector2(16f, -6f), new Color(0.6f, 0.7f, 1f), 0.9f, 8f));
             VisualSetup.CreateParallaxBackground(square);
 
+            // Audio: Level-Musik (Loop) + SFX, gekoppelt an State-Machine/GameSession.
+            AudioSetup.CreateAudioManager(player, gm);
+
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
             M1SceneSetup.AddSceneToBuildSettings(ScenePath);
