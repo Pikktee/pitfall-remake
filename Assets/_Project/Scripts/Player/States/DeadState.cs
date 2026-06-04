@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Pitfall.Player.States
 {
     /// <summary>
@@ -10,6 +12,16 @@ namespace Pitfall.Player.States
         public DeadState(PlayerStateMachine machine) : base(machine) { }
 
         public override PlayerStateId Id => PlayerStateId.Dead;
+
+        public override void Enter()
+        {
+            // Stirbt der Spieler an einer Liane/Leiter, ist der Körper kinematisch.
+            // Sofort auf Dynamic zurück und Geschwindigkeit nullen -> der Spieler
+            // wird nicht durch eine Rest-Tangentialgeschwindigkeit nach oben
+            // geschleudert und fällt sauber zu Boden.
+            Ctx.SetBodyKinematic(false);
+            Ctx.SetVelocity(Vector2.zero);
+        }
 
         public override void FixedTick(float dt)
         {

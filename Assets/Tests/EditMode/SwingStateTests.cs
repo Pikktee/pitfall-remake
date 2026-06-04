@@ -118,5 +118,35 @@ namespace Pitfall.Tests
             Assert.AreEqual(1, _ctx.VineCooldownStartCount);
             Assert.Greater(_ctx.Velocity.magnitude, 0f); // Schwung übertragen
         }
+
+        [Test]
+        public void Swing_Grab_NoTeleport_StaysAtGrabPosition()
+        {
+            // Außermittig greifen (Abstand < Lianenlänge): kein Sprung ans Seilende.
+            _ctx.Position = new Vector2(2f, 2f);
+            _ctx.Velocity = Vector2.zero;
+            _sm.Start(PlayerStateId.Fall);
+            SetUpReachableVine(); // Pivot (0,6), Länge 5
+
+            _sm.Tick(0.016f); // -> Swing (Enter)
+
+            Assert.AreEqual(PlayerStateId.Swing, _sm.CurrentId);
+            Assert.AreEqual(2f, _ctx.LastSetPosition.x, 0.01f);
+            Assert.AreEqual(2f, _ctx.LastSetPosition.y, 0.01f);
+        }
+
+        [Test]
+        public void Swing_ClimbUp_ShortensRope()
+        {
+            var vine = SetUpReachableVine(); // Pivot (0,6), Länge 5; Spieler (0,1) -> Abstand 5
+            _sm.Start(PlayerStateId.Fall);
+            _sm.Tick(0.016f); // -> Swing
+
+            _ctx.ClimbInput = 1f; // hoch klettern -> Seil verkürzen
+            _sm.FixedTick(0.02f);
+
+            float dist = Vector2.Distance(_ctx.Position, vine.PivotPosition);
+            Assert.Less(dist, 5f); // näher am Pivot als die Ausgangslänge
+        }
     }
 }

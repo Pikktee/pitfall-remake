@@ -37,7 +37,8 @@ namespace Pitfall.EditorTools
                 Clip(SfxDir + "swing.wav"),
                 Clip(SfxDir + "win.wav"),
                 Clip(SfxDir + "gameover.wav"),
-                Clip(SfxDir + "powerup.wav"));
+                Clip(SfxDir + "powerup.wav"),
+                Clip(SfxDir + "land.wav"));
         }
 
         private static AudioClip Clip(string path)

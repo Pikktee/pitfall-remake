@@ -86,7 +86,7 @@ namespace Pitfall.EditorTools
             b.TarCroc(1.0f, 1.4f);
             b.Rhythm(2, 1.0f, 1.4f);
             b.Logs(18, 2, 4.8f);
-            b.Branch(9f, 2);
+            b.OverUnder(24, bonusTreasures: 2);   // langer Ober-/Untergrund-Abschnitt (unterirdisch)
             b.Flyers(20, 2, batSpeed: 3.5f, batAmp: 1.4f, batFreq: 4.2f, gaps: 2);
             b.Vault(3, guardBats: 1, guardScorpion: false);
             b.GapHops(3, 3.5f);
@@ -140,8 +140,8 @@ namespace Pitfall.EditorTools
             b.Vines(10f, 3);
             b.Rhythm(3, 1.0f, 1.1f, includeCroc: true);
             b.Logs(20, 3, 5.5f);
+            b.OverUnder(28, bonusTreasures: 3);   // lange unterirdische Alternativroute
             b.Patrol(16, 3, snake: true);
-            b.Branch(9f, 2);
             b.Final(16);
         }
 
@@ -175,7 +175,7 @@ namespace Pitfall.EditorTools
             b.TarCroc(1.0f, 1.0f);
             b.Vines(10f, 3);
             b.GapHops(5, 3.6f);
-            b.Branch(10f, 3);
+            b.OverUnder(32, bonusTreasures: 3);   // große unterirdische Alternativroute
             b.Rhythm(4, 1.0f, 1.0f, includeCroc: true);
             b.Logs(22, 3, 6f);
             b.Vault(4, guardBats: 3, guardScorpion: true); // zweiter, härterer Tresor

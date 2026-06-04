@@ -25,6 +25,7 @@ namespace Pitfall.Hazards
         private Rigidbody2D _body;
         private int _dir;
         private float _baseScaleX = 1f;
+        private float _baseScaleY = 1f;
 
         protected override void Reset()
         {
@@ -38,6 +39,7 @@ namespace Pitfall.Hazards
             _body.bodyType = RigidbodyType2D.Kinematic;
             _dir = startDirection >= 0 ? 1 : -1;
             _baseScaleX = Mathf.Abs(transform.localScale.x);
+            _baseScaleY = Mathf.Abs(transform.localScale.y);
             ApplyFacing();
         }
 
@@ -50,6 +52,13 @@ namespace Pitfall.Hazards
             else if (pos.x <= minX) { pos.x = minX; _dir = 1; ApplyFacing(); }
 
             _body.MovePosition(pos);
+        }
+
+        /// <summary>Krabbel-Animation: leichtes Auf-/Ab-Stauchen synchron zum Tempo (rein kosmetisch).</summary>
+        private void Update()
+        {
+            float scuttle = 1f + Mathf.Sin(Time.time * (6f + speed * 1.5f)) * 0.10f;
+            transform.localScale = new Vector3(_baseScaleX * _dir, _baseScaleY * scuttle, transform.localScale.z);
         }
 
         /// <summary>Spiegelt das Sprite in Laufrichtung (rein kosmetisch).</summary>

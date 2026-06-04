@@ -22,6 +22,11 @@ namespace Pitfall.EditorTools
 
         // ---------- Tageszeit-Themen ----------
 
+        /// <summary>
+        /// Eine Stimmung/Gegend: Himmel, Sonne/Mond, Global-Light und die Tönungen
+        /// der Parallax-Silhouetten (die Sprites sind weiß und werden je Ebene
+        /// eingefärbt – so entstehen ganz unterschiedliche Biome ohne neue Sprites).
+        /// </summary>
         internal struct Theme
         {
             public string Id;
@@ -31,8 +36,17 @@ namespace Pitfall.EditorTools
             public Color GlobalColor;
             public float GlobalIntensity;
             public bool Night;
+            public bool Stars;          // Sternenfeld am Himmel
+            // Parallax-Tönungen (fern -> nah)
+            public Color TintFar;
+            public Color TintFog;
+            public Color TintCanopy;
+            public Color TintTrees;
+            public Color TintBushes;
+            public Color TintLeaves;
         }
 
+        // Dschungel-Tag (Referenz-Tönungen, von den anderen Biomen variiert).
         internal static Theme Day => new Theme
         {
             Id = "day",
@@ -41,7 +55,31 @@ namespace Pitfall.EditorTools
             SunMoon = new Color(1f, 0.95f, 0.75f),
             GlobalColor = new Color(1f, 0.97f, 0.90f),
             GlobalIntensity = 0.95f,
-            Night = false,
+            Night = false, Stars = false,
+            TintFar = new Color(0.24f, 0.36f, 0.29f, 0.95f),
+            TintFog = new Color(0.62f, 0.69f, 0.75f, 0.30f),
+            TintCanopy = new Color(0.18f, 0.42f, 0.24f, 0.95f),
+            TintTrees = new Color(0.12f, 0.30f, 0.17f, 1f),
+            TintBushes = new Color(0.11f, 0.27f, 0.15f, 1f),
+            TintLeaves = new Color(0.06f, 0.16f, 0.10f, 0.55f),
+        };
+
+        // Morgendämmerung: weiches Rosa/Pfirsich, sanftes Licht.
+        internal static Theme Sunrise => new Theme
+        {
+            Id = "sunrise",
+            SkyTop = new Color(0.45f, 0.52f, 0.72f),
+            SkyBottom = new Color(1f, 0.78f, 0.62f),
+            SunMoon = new Color(1f, 0.86f, 0.62f),
+            GlobalColor = new Color(1f, 0.90f, 0.80f),
+            GlobalIntensity = 0.85f,
+            Night = false, Stars = false,
+            TintFar = new Color(0.40f, 0.39f, 0.46f, 0.95f),
+            TintFog = new Color(1f, 0.82f, 0.74f, 0.32f),
+            TintCanopy = new Color(0.26f, 0.40f, 0.30f, 0.95f),
+            TintTrees = new Color(0.18f, 0.30f, 0.22f, 1f),
+            TintBushes = new Color(0.15f, 0.28f, 0.18f, 1f),
+            TintLeaves = new Color(0.12f, 0.16f, 0.12f, 0.5f),
         };
 
         internal static Theme Dusk => new Theme
@@ -52,27 +90,100 @@ namespace Pitfall.EditorTools
             SunMoon = new Color(1f, 0.72f, 0.42f),
             GlobalColor = new Color(1f, 0.85f, 0.63f),
             GlobalIntensity = 0.72f,
-            Night = false,
+            Night = false, Stars = false,
+            TintFar = new Color(0.28f, 0.24f, 0.34f, 0.95f),
+            TintFog = new Color(0.85f, 0.55f, 0.45f, 0.30f),
+            TintCanopy = new Color(0.20f, 0.26f, 0.26f, 0.95f),
+            TintTrees = new Color(0.14f, 0.18f, 0.20f, 1f),
+            TintBushes = new Color(0.12f, 0.16f, 0.16f, 1f),
+            TintLeaves = new Color(0.07f, 0.10f, 0.11f, 0.55f),
         };
 
         internal static Theme Night => new Theme
         {
             Id = "night",
-            SkyTop = new Color(0.09f, 0.13f, 0.22f),
-            SkyBottom = new Color(0.18f, 0.23f, 0.33f),
+            SkyTop = new Color(0.06f, 0.08f, 0.16f),
+            SkyBottom = new Color(0.14f, 0.18f, 0.30f),
             SunMoon = new Color(0.87f, 0.90f, 0.94f),
             GlobalColor = new Color(0.46f, 0.55f, 0.72f),
             GlobalIntensity = 0.48f,
-            Night = true,
+            Night = true, Stars = true,
+            TintFar = new Color(0.14f, 0.18f, 0.28f, 0.95f),
+            TintFog = new Color(0.40f, 0.46f, 0.62f, 0.22f),
+            TintCanopy = new Color(0.10f, 0.18f, 0.20f, 0.95f),
+            TintTrees = new Color(0.07f, 0.12f, 0.16f, 1f),
+            TintBushes = new Color(0.06f, 0.10f, 0.14f, 1f),
+            TintLeaves = new Color(0.04f, 0.07f, 0.10f, 0.6f),
         };
 
+        // Sumpf: trübes Grün, dichter Dunst, kühl-grünes Licht.
+        internal static Theme Swamp => new Theme
+        {
+            Id = "swamp",
+            SkyTop = new Color(0.30f, 0.40f, 0.36f),
+            SkyBottom = new Color(0.55f, 0.62f, 0.46f),
+            SunMoon = new Color(0.85f, 0.90f, 0.68f),
+            GlobalColor = new Color(0.78f, 0.92f, 0.78f),
+            GlobalIntensity = 0.78f,
+            Night = false, Stars = false,
+            TintFar = new Color(0.20f, 0.30f, 0.26f, 0.95f),
+            TintFog = new Color(0.55f, 0.66f, 0.50f, 0.42f),
+            TintCanopy = new Color(0.16f, 0.32f, 0.22f, 0.95f),
+            TintTrees = new Color(0.12f, 0.24f, 0.16f, 1f),
+            TintBushes = new Color(0.10f, 0.22f, 0.14f, 1f),
+            TintLeaves = new Color(0.06f, 0.14f, 0.10f, 0.6f),
+        };
+
+        // Schlucht/Wüste: warmes Orange/Sand, sparsam, trocken.
+        internal static Theme Canyon => new Theme
+        {
+            Id = "canyon",
+            SkyTop = new Color(0.55f, 0.66f, 0.84f),
+            SkyBottom = new Color(0.96f, 0.78f, 0.55f),
+            SunMoon = new Color(1f, 0.92f, 0.70f),
+            GlobalColor = new Color(1f, 0.92f, 0.80f),
+            GlobalIntensity = 0.92f,
+            Night = false, Stars = false,
+            TintFar = new Color(0.55f, 0.40f, 0.34f, 0.95f),
+            TintFog = new Color(0.92f, 0.78f, 0.62f, 0.28f),
+            TintCanopy = new Color(0.62f, 0.45f, 0.32f, 0.95f),
+            TintTrees = new Color(0.48f, 0.34f, 0.24f, 1f),
+            TintBushes = new Color(0.40f, 0.30f, 0.22f, 1f),
+            TintLeaves = new Color(0.30f, 0.22f, 0.14f, 0.5f),
+        };
+
+        // Höhle/Untergrund-Stimmung: dunkles Blaugrau, glitzernde Kristalle (Sterne).
+        internal static Theme Cave => new Theme
+        {
+            Id = "cave",
+            SkyTop = new Color(0.05f, 0.06f, 0.10f),
+            SkyBottom = new Color(0.12f, 0.12f, 0.18f),
+            SunMoon = new Color(0.55f, 0.75f, 0.95f),
+            GlobalColor = new Color(0.42f, 0.50f, 0.66f),
+            GlobalIntensity = 0.42f,
+            Night = true, Stars = true,
+            TintFar = new Color(0.16f, 0.16f, 0.22f, 0.97f),
+            TintFog = new Color(0.30f, 0.36f, 0.48f, 0.20f),
+            TintCanopy = new Color(0.14f, 0.15f, 0.22f, 0.97f),
+            TintTrees = new Color(0.12f, 0.13f, 0.18f, 1f),
+            TintBushes = new Color(0.10f, 0.11f, 0.16f, 1f),
+            TintLeaves = new Color(0.07f, 0.08f, 0.12f, 0.6f),
+        };
+
+        /// <summary>Biom je Level – maximale Abwechslung über die 10-Level-Kette.</summary>
         internal static Theme ThemeFor(int levelNumber)
         {
             switch (levelNumber)
             {
-                case 4:
+                case 1: return Day;
+                case 2: return Sunrise;
+                case 3: return Canyon;
+                case 4: return Dusk;
+                case 5: return Swamp;
+                case 6: return Day;
+                case 7: return Night;
+                case 8: return Cave;
                 case 9: return Dusk;
-                case 7:
                 case 10: return Night;
                 default: return Day;
             }
@@ -147,7 +258,11 @@ namespace Pitfall.EditorTools
             skySr.sortingOrder = -60;
             sky.transform.localScale = new Vector3(width, 40f, 1f);
 
-            // Sonne / Mond
+            // Sternenfeld (Nacht/Höhle): weit hinten, kaum Parallax, glitzert leicht.
+            if (theme.Stars)
+                CreateStars(root, theme, minX, maxX);
+
+            // Sonne / Mond mit weichem Halo
             var sun = NewLayer(root, theme.Night ? "Moon" : "Sun", 0.95f);
             sun.transform.position = new Vector3(centerX + 10f, 13f, 0f);
             var sunSr = sun.AddComponent<SpriteRenderer>();
@@ -157,22 +272,22 @@ namespace Pitfall.EditorTools
             sun.transform.localScale = new Vector3(4.5f, 4.5f, 1f);
 
             // Ferne Berge
-            TileBlobs(root, "FarMountains", 0.82f, -52, new Color(0.24f, 0.36f, 0.29f, 0.95f),
+            TileBlobs(root, "FarMountains", 0.82f, -52, theme.TintFar,
                 minX, maxX, spacing: 16f, baseY: -2.5f, scaleX: 12f, scaleY: 6f, seed: 1);
             // Nebelband
-            TileBlobs(root, "Fog", 0.70f, -48, new Color(0.62f, 0.69f, 0.75f, 0.30f),
+            TileBlobs(root, "Fog", 0.70f, -48, theme.TintFog,
                 minX, maxX, spacing: 20f, baseY: 1.5f, scaleX: 14f, scaleY: 3f, seed: 2);
             // Ferne Baumkronen
-            TileBlobs(root, "FarCanopy", 0.55f, -42, new Color(0.18f, 0.42f, 0.24f, 0.95f),
+            TileBlobs(root, "FarCanopy", 0.55f, -42, theme.TintCanopy,
                 minX, maxX, spacing: 11f, baseY: 0.5f, scaleX: 7f, scaleY: 4f, seed: 3);
             // Mittlere Bäume
-            TileTrees(root, "MidTrees", 0.40f, -32, new Color(0.12f, 0.30f, 0.17f),
+            TileTrees(root, "MidTrees", 0.40f, -32, theme.TintTrees,
                 minX, maxX, spacing: 15f, baseY: -1.5f, scale: 1.4f, seed: 4);
             // Nahe Büsche
-            TileBlobs(root, "NearBushes", 0.20f, -10, new Color(0.11f, 0.27f, 0.15f),
+            TileBlobs(root, "NearBushes", 0.20f, -10, theme.TintBushes,
                 minX, maxX, spacing: 6f, baseY: -1.5f, scaleX: 4f, scaleY: 2.5f, seed: 5);
             // Vordergrund-Laub (vor dem Spieler, sparsam, rahmt nur)
-            TileLeaves(root, minX, maxX);
+            TileLeaves(root, theme.TintLeaves, minX, maxX);
 
             if (theme.Night)
                 CreateFireflies(root, minX, maxX);
@@ -227,12 +342,11 @@ namespace Pitfall.EditorTools
             }
         }
 
-        private static void TileLeaves(Transform parent, float minX, float maxX)
+        private static void TileLeaves(Transform parent, Color color, float minX, float maxX)
         {
             // Nur hängendes Laub OBEN (rahmt die Szene), hoch genug + halbtransparent,
             // damit es die Lauf-/Sprunglinie des Spielers nie verdeckt.
             var layer = NewLayer(parent, "ForegroundLeaves", 0.08f).transform;
-            var color = new Color(0.06f, 0.16f, 0.10f, 0.55f);
             int i = 0;
             for (float x = minX; x <= maxX; x += 20f)
             {
@@ -245,6 +359,33 @@ namespace Pitfall.EditorTools
                 sr.color = color;
                 sr.sortingOrder = 50;
                 i++;
+            }
+        }
+
+        /// <summary>Statisches Sternenfeld (Nacht/Höhle): viele kleine, leicht pulsierende Punkte weit hinten.</summary>
+        private static void CreateStars(Transform parent, Theme theme, float minX, float maxX)
+        {
+            var layer = NewLayer(parent, "Stars", 0.98f).transform;
+            int count = Mathf.Clamp(Mathf.RoundToInt((maxX - minX) / 3.5f), 12, 90);
+            for (int i = 0; i < count; i++)
+            {
+                float x = Mathf.Lerp(minX - 20f, maxX + 20f, PixelCanvas.Hash01(i, 11, 21));
+                float y = 5f + PixelCanvas.Hash01(i, 22, 23) * 16f;
+                float s = 0.05f + PixelCanvas.Hash01(i, 33, 24) * 0.12f;
+                var go = new GameObject($"Star_{i}");
+                go.transform.SetParent(layer);
+                go.transform.position = new Vector3(x, y, 0f);
+                go.transform.localScale = Vector3.one * s;
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = PlaceholderArt.Disc();
+                sr.color = new Color(1f, 1f, 0.95f, 0.5f + 0.5f * PixelCanvas.Hash01(i, 44, 25));
+                sr.sortingOrder = -59;
+                // Funkeln rein über Sprite-Alpha (KEIN Licht) -> keine hunderten Punktlichter.
+                var tw = go.AddComponent<Pitfall.Visual.Twinkle>();
+                var gso = new SerializedObject(tw);
+                var ph = gso.FindProperty("phase");
+                if (ph != null) ph.floatValue = i * 0.7f;
+                gso.ApplyModifiedPropertiesWithoutUndo();
             }
         }
 

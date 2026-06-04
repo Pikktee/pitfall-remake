@@ -117,6 +117,14 @@ namespace Pitfall.World
             bool pinBottom = _driven && _swinger != null;
             Vector2 bottomTarget = pinBottom ? (Vector2)_swinger.position : Vector2.zero;
 
+            // Wird der Spieler gehalten, variiert der Abstand Pivot<->Spieler
+            // (Greifen an beliebiger Stelle, Klettern am Seil). Die Zielsegment-
+            // länge dynamisch daran ausrichten -> das Seil bleibt straff gespannt
+            // statt zu bauschen, und es gibt keinen Erstgriff-Whip.
+            float segLen = pinBottom
+                ? Vector2.Distance(pivot, bottomTarget) / (nodeCount - 1)
+                : _segment;
+
             for (int k = 0; k < constraintIterations; k++)
             {
                 _pos[0] = pivot;
@@ -130,7 +138,7 @@ namespace Pitfall.World
                     if (dist <= 1e-6f)
                         continue;
 
-                    Vector2 correction = delta * ((dist - _segment) / dist);
+                    Vector2 correction = delta * ((dist - segLen) / dist);
                     bool aPinned = i == 0;
                     bool bPinned = (i + 1 == nodeCount - 1) && pinBottom;
 

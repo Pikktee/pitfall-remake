@@ -188,21 +188,22 @@ namespace Pitfall.EditorTools
             AddOutline(subtitle.gameObject, new Color(0f, 0f, 0f, 0.85f), new Vector2(2f, -2f));
 
             Button play = UiSetup.CreateButton(c, "PlayButton", font, "Spielen",
-                new Vector2(0f, -40f), new Vector2(400f, 86f));
+                new Vector2(0f, -10f), new Vector2(400f, 84f));
+            Button controls = UiSetup.CreateButton(c, "ControlsButton", font, "Steuerung",
+                new Vector2(0f, -106f), new Vector2(400f, 84f));
             Button quit = UiSetup.CreateButton(c, "QuitButton", font, "Beenden",
-                new Vector2(0f, -145f), new Vector2(400f, 86f));
-
-            Text hint = UiSetup.CreateText(c, "Hint", font,
-                new Vector2(0.5f, 0f), new Vector2(0f, 44f), new Vector2(1500f, 50f),
-                26, TextAnchor.MiddleCenter, new Color(0.90f, 0.90f, 0.86f),
-                "WASD/Pfeile bewegen · Leertaste springen · ↓ = Leiter greifen · in der Luft an Lianen greifen");
-            AddOutline(hint.gameObject, new Color(0f, 0f, 0f, 0.8f), new Vector2(1.5f, -1.5f));
+                new Vector2(0f, -202f), new Vector2(400f, 84f));
 
             var controller = canvas.gameObject.AddComponent<MainMenuController>();
             var so = new SerializedObject(controller);
             so.FindProperty("playButton").objectReferenceValue = play;
+            so.FindProperty("controlsButton").objectReferenceValue = controls;
             so.FindProperty("quitButton").objectReferenceValue = quit;
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            // Tastatur-/Gamepad-Navigation: Start-Fokus auf „Spielen".
+            var focus = canvas.gameObject.AddComponent<MenuFocus>();
+            focus.EditorSetTarget(play.gameObject);
         }
 
         private static void AddShadow(GameObject go, Color color, Vector2 distance)

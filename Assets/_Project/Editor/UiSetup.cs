@@ -103,8 +103,12 @@ namespace Pitfall.EditorTools
             button.targetGraphic = img;
             var colors = button.colors;
             colors.highlightedColor = new Color(1.15f, 1.1f, 0.95f); // leicht aufgehellt beim Hover
+            colors.selectedColor = new Color(1.15f, 1.1f, 0.95f);    // gleiche Reaktion bei Tastatur-Auswahl
             colors.pressedColor = new Color(0.8f, 0.75f, 0.65f);
+            colors.fadeDuration = 0.08f;
             button.colors = colors;
+            // Sanfter Vergrößern-/Aufhellen-Effekt bei Hover ODER Tastatur-Auswahl.
+            go.AddComponent<Pitfall.UI.ButtonHover>();
 
             var txtGo = new GameObject("Text");
             txtGo.transform.SetParent(go.transform, false);

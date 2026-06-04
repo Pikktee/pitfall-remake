@@ -110,10 +110,16 @@ namespace Pitfall.EditorTools
             player.tag = "Player";
             player.transform.position = new Vector3(0f, 1f, 0f);
 
-            var sr = player.AddComponent<SpriteRenderer>();
+            // Sprite auf einem KIND-Objekt: die Wurzel spiegelt die Blickrichtung
+            // (localScale.x), das Kind macht die Squash/Stretch-Animation -> kein Konflikt.
+            var spriteGo = new GameObject("Sprite");
+            spriteGo.transform.SetParent(player.transform);
+            spriteGo.transform.localPosition = Vector3.zero;
+            var sr = spriteGo.AddComponent<SpriteRenderer>();
             sr.sprite = PlaceholderArt.Player();
             sr.color = Color.white;
             sr.sortingOrder = 10;
+            spriteGo.AddComponent<Pitfall.Player.PlayerAnimator>();
 
             var rb = player.AddComponent<Rigidbody2D>();
             rb.gravityScale = config.baseGravityScale;

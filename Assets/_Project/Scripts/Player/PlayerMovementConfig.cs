@@ -56,6 +56,14 @@ namespace Pitfall.Player
         public float maxSwingAngle = 100f;
         [Tooltip("Sperre nach dem Loslassen, bevor erneut gegriffen werden kann.")]
         public float vineRegrabCooldown = 0.35f;
+        [Tooltip("Kürzeste Seillänge (wie weit man nach oben klettern bzw. wie nah man am Pivot greifen kann).")]
+        public float swingMinLength = 1.2f;
+        [Tooltip("Obergrenze der Tangentialgeschwindigkeit IM MOMENT DES GREIFENS. Verhindert den kurzen, sehr starken Ausschlag beim Erstkontakt (Anti-Spike).")]
+        public float swingMaxGrabSpeed = 11f;
+        [Tooltip("Klettergeschwindigkeit am Seil (Einheiten/Sekunde): Hoch/Runter verkürzt/verlängert das Seil, während man hängt.")]
+        public float climbOnVineSpeed = 3.5f;
+        [Tooltip("Zusätzlicher Aufwärts-Schub beim Loslassen der Liane (Einheiten/Sekunde) -> fühlt sich wie ein echter Absprung an, nicht wie ein bloßes Fallenlassen.")]
+        public float swingReleaseLift = 4f;
 
         [Header("Leiter / Klettern")]
         [Tooltip("Klettergeschwindigkeit (Einheiten/Sekunde) auf der Leiter.")]

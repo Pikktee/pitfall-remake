@@ -24,12 +24,19 @@ namespace Pitfall.Player.States
             PlayerMovementConfig cfg = Ctx.Config;
             _vine = Ctx.ActiveVine;
 
-            // Feste Seillänge (= Lianenlänge): der Spieler hängt am Seilende,
-            // das Seil schrumpft nicht. ω aus der tangentialen Geschwindigkeit.
+            // Greifen OHNE Positionssprung: die Seillänge ergibt sich aus dem
+            // tatsächlichen Abstand zum Pivot (geklemmt zwischen swingMinLength und
+            // Lianenlänge). Der Spieler bleibt exakt dort, wo er gegriffen hat ->
+            // kein Teleport ans Seilende und damit kein Erstgriff-Whip.
             _pendulum = Pendulum.FromGrab(
                 _vine.PivotPosition, Ctx.Position, Ctx.Velocity,
-                _vine.Length, _vine.Length, cfg.swingDamping);
+                _vine.Length, cfg.swingMinLength, cfg.swingDamping);
             _pendulum.MaxAngle = cfg.maxSwingAngle * Mathf.Deg2Rad;
+
+            // Anti-Spike: tangentiale Greif-Geschwindigkeit begrenzen, damit ein
+            // schneller Heransprung keinen schlagartig großen Ausschlag erzeugt.
+            float maxOmega = cfg.swingMaxGrabSpeed / Mathf.Max(_pendulum.Length, 0.01f);
+            _pendulum.AngularVelocity = Mathf.Clamp(_pendulum.AngularVelocity, -maxOmega, maxOmega);
 
             Ctx.SetBodyKinematic(true);
             Ctx.SetPosition(_pendulum.PositionFrom(_vine.PivotPosition));
@@ -61,6 +68,16 @@ namespace Pitfall.Player.States
         {
             PlayerMovementConfig cfg = Ctx.Config;
 
+            // Am Seil hoch/runter klettern: vertikale Eingabe (ClimbInput) verkürzt
+            // bzw. verlängert das Seil zwischen swingMinLength und Lianenlänge.
+            // ω bleibt unverändert (KEINE Drehimpuls-Erhaltung) -> kein Geschwindig-
+            // keits-Spike beim Einholen, vorhersehbares Klettern während des Hängens.
+            if (Ctx.ClimbInput != 0f)
+            {
+                float newLen = _pendulum.Length - Ctx.ClimbInput * cfg.climbOnVineSpeed * dt;
+                _pendulum.Length = Mathf.Clamp(newLen, cfg.swingMinLength, _vine.Length);
+            }
+
             // Tarzan-Bogen: ENERGIE-Pumpen statt konstantem Drehmoment.
             //   Eingabe MIT der Bewegung  -> Energie zuführen (Tarzan tritt vor),
             //   Eingabe GEGEN die Bewegung -> bremsen,
@@ -78,7 +95,8 @@ namespace Pitfall.Player.States
                 pump = Mathf.Sign(omega) * (withMotion ? 1f : -1f) * strength;
             }
 
-            float pumpCap = 0.9f * (cfg.vineGravity / _vine.Length)
+            // Pump-Begrenzung relativ zur AKTUELLEN Seillänge (sie ändert sich beim Klettern).
+            float pumpCap = 0.9f * (cfg.vineGravity / _pendulum.Length)
                             * Mathf.Sin(cfg.maxSwingAngle * Mathf.Deg2Rad);
             pump = Mathf.Clamp(pump, -pumpCap, pumpCap);
 
@@ -88,7 +106,10 @@ namespace Pitfall.Player.States
 
         private void Release(PlayerMovementConfig cfg)
         {
+            // Schwung (Tangentialgeschwindigkeit) übertragen + ein kleiner Aufwärts-
+            // Schub, damit sich das Loslassen wie ein echter Absprung anfühlt.
             Vector2 launch = _pendulum.TangentialVelocity() * cfg.swingReleaseBoost;
+            launch.y += cfg.swingReleaseLift;
             Ctx.ConsumeJumpBuffer();
             Ctx.SetBodyKinematic(false);
             Ctx.SetVelocity(launch);

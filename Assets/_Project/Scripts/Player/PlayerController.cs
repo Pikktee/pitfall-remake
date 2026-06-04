@@ -19,6 +19,8 @@ namespace Pitfall.Player
         [Header("Boden-Check")]
         [SerializeField] private Transform groundCheck;
         [SerializeField] private float groundCheckRadius = 0.15f;
+        [Tooltip("Box-Größe für den Bodencheck. Breiter als die Kapsel = vergebendere Kanten (man fällt nicht schon, wenn nur die Fußspitze noch über der Kante steht).")]
+        [SerializeField] private Vector2 groundCheckSize = new Vector2(0.74f, 0.22f);
         [SerializeField] private LayerMask groundLayer = ~0;
 
         private Rigidbody2D _rb;
@@ -74,6 +76,8 @@ namespace Pitfall.Player
             _rb.gravityScale = config != null ? config.baseGravityScale : 1f;
 
             _input = new GameInput();
+            // Im „Steuerung"-Screen gespeicherte Umbelegungen anwenden.
+            InputRebinding.ApplyOverrides(_input.asset);
             _machine = PlayerStateMachine.CreateDefault(this);
             _health = GetComponent<PlayerHealth>();
         }
@@ -102,11 +106,24 @@ namespace Pitfall.Player
         /// <summary>Versetzt den Spieler zurück an die angegebene Position und macht ihn wieder spielbar.</summary>
         public void Respawn(Vector3 position)
         {
+            // WICHTIG: Stirbt der Spieler an einer Liane/Leiter, ist der Körper
+            // kinematisch (Swing/Climb schalten ihn um). Ohne Rücksetzen bliebe er
+            // nach dem Respawn kinematisch -> ignoriert Gravitation (schwebt) und
+            // Sprung (kein Velocity-Effekt). Daher hier IMMER auf Dynamic + Basis-
+            // Gravitation zurück, unabhängig vom State beim Tod.
+            SetBodyKinematic(false);
+            _rb.gravityScale = config != null ? config.baseGravityScale : 1f;
             _rb.position = position;
             transform.position = position;
             _rb.linearVelocity = Vector2.zero;
+            _rb.angularVelocity = 0f;
             _timeSinceGrounded = 0f;
             _jumpBufferCounter = 0f;
+            // Alte Greif-Referenzen aus der Todes-Szene verwerfen, damit der Spieler
+            // nicht sofort wieder an einer Liane/Leiter "klebt".
+            _overlappingVine = null;
+            _overlappingLadder = null;
+            _vineCooldown = 0f;
             _health?.Revive();
             _machine.Change(PlayerStateId.Idle);
         }
@@ -196,7 +213,9 @@ namespace Pitfall.Player
         private void UpdateGrounded()
         {
             Vector2 origin = groundCheck != null ? (Vector2)groundCheck.position : (Vector2)transform.position;
-            _isGrounded = Physics2D.OverlapCircle(origin, groundCheckRadius, groundLayer) != null;
+            // Box (statt Einzelkreis): so zählt auch noch Boden, wenn der Spieler
+            // nur mit der Fußkante über der Plattform steht -> vergebendere Kanten.
+            _isGrounded = Physics2D.OverlapBox(origin, groundCheckSize, 0f, groundLayer) != null;
             if (_isGrounded)
                 _timeSinceGrounded = 0f;
             else
@@ -237,7 +256,7 @@ namespace Pitfall.Player
             if (groundCheck == null)
                 return;
             Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
+            Gizmos.DrawWireCube(groundCheck.position, groundCheckSize);
         }
     }
 }

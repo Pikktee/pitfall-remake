@@ -28,6 +28,7 @@ namespace Pitfall.Audio
         [SerializeField] private AudioClip win;
         [SerializeField] private AudioClip gameOver;
         [SerializeField] private AudioClip extraLife;
+        [SerializeField] private AudioClip land;
 
         private GameSession _session;
         private int _lastTreasures;
@@ -77,6 +78,10 @@ namespace Pitfall.Audio
                 case PlayerStateId.Jump: Play(jump); break;
                 case PlayerStateId.Swing: Play(swing); break;
                 case PlayerStateId.Dead: Play(death); break;
+                case PlayerStateId.Idle:
+                case PlayerStateId.Run:
+                    if (from == PlayerStateId.Fall) Play(land); // sanfter Aufprall beim Landen
+                    break;
             }
         }
 
@@ -112,7 +117,8 @@ namespace Pitfall.Audio
         public void EditorSetup(AudioSource musicSrc, AudioSource sfxSrc,
             PlayerController playerController, GameManager gm,
             AudioClip musicClip, AudioClip jumpClip, AudioClip collectClip, AudioClip deathClip,
-            AudioClip swingClip, AudioClip winClip, AudioClip gameOverClip, AudioClip extraLifeClip)
+            AudioClip swingClip, AudioClip winClip, AudioClip gameOverClip, AudioClip extraLifeClip,
+            AudioClip landClip)
         {
             musicSource = musicSrc;
             sfxSource = sfxSrc;
@@ -126,6 +132,7 @@ namespace Pitfall.Audio
             win = winClip;
             gameOver = gameOverClip;
             extraLife = extraLifeClip;
+            land = landClip;
         }
 #endif
     }

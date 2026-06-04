@@ -18,6 +18,8 @@ namespace Pitfall.EditorTools
             M6SceneSetup.Build();
             // Die 10 echten Spiel-Level (Level1 … Level10)
             LevelsSetup.BuildAll();
+            // Steuerung-/Tastenbelegungs-Screen
+            ControlsSetup.Build();
             // Hauptmenü als Build-Index 0 (Startszene)
             MainMenuSetup.Build();
             Debug.Log("[SceneSetupAll] Alle Szenen neu erstellt.");

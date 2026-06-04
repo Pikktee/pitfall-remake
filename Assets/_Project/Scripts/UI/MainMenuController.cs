@@ -8,12 +8,15 @@ namespace Pitfall.UI
     public class MainMenuController : MonoBehaviour
     {
         [SerializeField] private Button playButton;
+        [SerializeField] private Button controlsButton;
         [SerializeField] private Button quitButton;
 
         private void Start()
         {
             if (playButton != null)
                 playButton.onClick.AddListener(() => SceneNavigator.Load(SceneNavigator.Level1));
+            if (controlsButton != null)
+                controlsButton.onClick.AddListener(() => SceneNavigator.Load(SceneNavigator.Controls));
             if (quitButton != null)
                 quitButton.onClick.AddListener(SceneNavigator.Quit);
         }

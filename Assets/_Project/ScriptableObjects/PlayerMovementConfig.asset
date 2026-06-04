@@ -22,5 +22,5 @@ MonoBehaviour:
   fallGravityMult: 1.8
   lowJumpGravityMult: 2.6
   maxFallSpeed: 24
-  coyoteTime: 0.1
-  jumpBufferTime: 0.1
+  coyoteTime: 0.13
+  jumpBufferTime: 0.15

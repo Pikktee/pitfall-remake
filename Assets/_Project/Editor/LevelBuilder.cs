@@ -103,9 +103,9 @@ namespace Pitfall.EditorTools
             return sr;
         }
 
-        private void Scorpion(float x, float minX, float maxX)
+        private void Scorpion(float x, float minX, float maxX, float y = 0.5f)
         {
-            var sr = NewSprite(_hazards, "Scorpion", new Vector2(x, 0.5f), PlaceholderArt.Scorpion(), 6);
+            var sr = NewSprite(_hazards, "Scorpion", new Vector2(x, y), PlaceholderArt.Scorpion(), 6);
             var rb = sr.gameObject.AddComponent<Rigidbody2D>();
             rb.bodyType = RigidbodyType2D.Kinematic;
             var col = sr.gameObject.AddComponent<BoxCollider2D>();
@@ -199,12 +199,14 @@ namespace Pitfall.EditorTools
 
         private void Crocodile(float x, float activeDur, float inactiveDur)
         {
-            var body = NewSprite(_hazards, "Crocodile", new Vector2(x, 0.6f), PlaceholderArt.CrocodileBody(), 5);
+            // Y so gewählt, dass der gezeichnete Krokodil-Bauch auf dem Boden (y=0)
+            // aufsitzt (CrocodileBody hat ~0.2u leere Zeilen unten) – kein Schweben.
+            var body = NewSprite(_hazards, "Crocodile", new Vector2(x, 0.35f), PlaceholderArt.CrocodileBody(), 5);
             var go = body.gameObject;
             var col = go.AddComponent<BoxCollider2D>();
-            col.isTrigger = true; col.size = new Vector2(2.0f, 0.9f);
+            col.isTrigger = true; col.size = new Vector2(2.0f, 0.9f); col.offset = new Vector2(0f, 0.1f);
 
-            var mouth = NewSprite(go.transform, "Mouth", new Vector2(x + 0.85f, 0.65f), PlaceholderArt.CrocodileMouth(), 6);
+            var mouth = NewSprite(go.transform, "Mouth", new Vector2(x + 0.85f, 0.4f), PlaceholderArt.CrocodileMouth(), 6);
 
             var croc = go.AddComponent<Pitfall.Hazards.Crocodile>();
             var so = new SerializedObject(croc);
@@ -336,15 +338,21 @@ namespace Pitfall.EditorTools
         public void Vines(float pitWidth, int vineCount, bool treasureMid = true)
         {
             pitWidth = Mathf.Min(pitWidth, 10f);
+            const float pivotY = 6.5f;
+            const float vineLen = 5.5f;
             float x0 = Cursor; // Kante des Anlaufbodens
             // Pit [x0, x0+pitWidth] bleibt offen (DeathZone fängt Sturz).
+            float firstVx = x0 + pitWidth * 1f / (vineCount + 1f);
             for (int i = 0; i < vineCount; i++)
             {
                 float vx = x0 + pitWidth * (i + 1f) / (vineCount + 1f);
-                M3SceneSetup.CreateVine($"Vine_{Mathf.RoundToInt(vx)}", vx, 6.5f, 5.5f, 3f);
+                M3SceneSetup.CreateVine($"Vine_{Mathf.RoundToInt(vx)}", vx, pivotY, vineLen, 3f);
             }
+            // Schatz auf der ECHTEN Hängehöhe (pivot - Länge) und unter einer Liane,
+            // damit der Spieler ihn beim Schwingen am Bogen-Tiefpunkt mitnimmt –
+            // bzw. per Klettern am Seil erreicht. (Vorher schwebte er unerreichbar mittig.)
             if (treasureMid)
-                Treasure(x0 + pitWidth * 0.5f, 3.2f);
+                Treasure(firstVx, pivotY - vineLen + 0.5f);
             Floor(x0 + pitWidth, x0 + pitWidth + 4f); // Landeplattform
             Cursor = x0 + pitWidth + 4f;
         }
@@ -424,7 +432,7 @@ namespace Pitfall.EditorTools
             M4SceneSetup.CreateLadder(_square, x0, 0.5f, TunnelBottomY);   // hinab
             M4SceneSetup.CreateLadder(_square, x1, 0.5f, TunnelBottomY);   // hinauf
             if (tunnelGuard)
-                Scorpion((x0 + x1) * 0.5f, x0, x1);
+                Scorpion((x0 + x1) * 0.5f, x0, x1, TunnelBottomY); // im Tunnel, nicht an der Oberfläche
             Treasure((x0 + x1) * 0.5f, TunnelTop + 1f, bonusPoints); // Bonus für den Umweg
             VisualSetup.AddPointLight("TunnelFill", new Vector2((x0 + x1) * 0.5f, -7f),
                 new Color(0.37f, 0.82f, 1f), 0.8f, 9f);
@@ -433,6 +441,53 @@ namespace Pitfall.EditorTools
             // Anschlussplattform.
             Floor(x1, x1 + 6f);
             Cursor = x1 + 6f;
+        }
+
+        /// <summary>
+        /// LANGER Ober-/Untergrund-Abschnitt mit echter Routenwahl über die ganze
+        /// Strecke: OBEN die durchgehende Oberfläche (schneller, aber mit Hindernis-
+        /// Gauntlet), UNTEN ein paralleler, unterirdischer Tunnel (sicherer Umweg mit
+        /// Schätzen, leicht bewacht). Ein-/Ausstieg über Leitern an kleinen Löchern
+        /// am Anfang/Ende; beide Routen münden in dieselbe Anschlussplattform.
+        /// </summary>
+        public void OverUnder(float length, int bonusTreasures = 2, bool extraLife = false)
+        {
+            length = Mathf.Clamp(length, 18f, 60f);
+            float x0 = Cursor;
+            float x1 = x0 + length;
+            float downX = x0 + 4f;       // Einstiegsschacht (mit Anlauf)
+            float upX = x1 - 4f;         // Ausstiegsschacht
+            const float hole = 0.9f;     // halbe Lochbreite (~1.8u Loch, überspringbar)
+
+            // OBERFLÄCHE: durchgehender Boden mit zwei kleinen Schacht-Löchern.
+            Floor(x0, downX - hole);
+            Floor(downX + hole, upX - hole);
+            Floor(upX + hole, x1);
+
+            // Oberflächen-Hindernisse (der „direkte, riskante" Weg).
+            int hz = Mathf.Max(1, Mathf.RoundToInt(length / 14f));
+            for (int i = 0; i < hz; i++)
+            {
+                float hx = Mathf.Lerp(downX + 2f, upX - 2f, (i + 0.5f) / hz);
+                if (i % 2 == 0) Scorpion(hx, hx - 2.5f, hx + 2.5f);
+                else Fire(hx, 1.0f, 1.5f);
+            }
+
+            // UNTERGRUND: paralleler Tunnel (der „belohnende" Umweg).
+            Block((x0 + x1) * 0.5f, TunnelTop - 1f, length, 2f, "OU_Tunnel_Floor"); // Oberkante -9
+            M4SceneSetup.CreateLadder(_square, downX, 0.5f, TunnelBottomY);
+            M4SceneSetup.CreateLadder(_square, upX, 0.5f, TunnelBottomY);
+            int t = Mathf.Max(2, bonusTreasures);
+            for (int i = 0; i < t; i++)
+                Treasure(Mathf.Lerp(downX + 1.5f, upX - 1.5f, (i + 0.5f) / t), TunnelTop + 1f, 1500);
+            Scorpion((x0 + x1) * 0.5f, downX + 0.5f, upX - 0.5f, TunnelBottomY);
+            if (extraLife)
+                ExtraLifeAt(upX - 1.5f, TunnelTop + 1.2f);
+            VisualSetup.AddPointLight("OU_TunnelFill", new Vector2((x0 + x1) * 0.5f, -7f),
+                new Color(0.40f, 0.78f, 1f), 0.7f, length * 0.6f + 6f);
+            Track(x0, x1);
+
+            Cursor = x1;
         }
 
         /// <summary>
@@ -513,6 +568,9 @@ namespace Pitfall.EditorTools
             VisualSetup.CreateParallaxBackground(Theme, _minX - 8f, _maxX + 8f);
 
             AudioSetup.CreateAudioManager(player, gm);
+
+            // Konfetti-Effekt fürs Levelende (vom GameManager bei Win ausgelöst).
+            new GameObject("Confetti").AddComponent<Confetti>();
 
             Directory.CreateDirectory(Path.GetDirectoryName(scenePath));
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), scenePath);

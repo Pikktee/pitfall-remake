@@ -21,7 +21,7 @@ namespace Pitfall.EditorTools
     {
         // Timer je Level (Sekunden), ~Länge/4.5 + Puffer, nach oben knapper.
         private static readonly float[] Timers =
-            { 0f, 120f, 135f, 155f, 175f, 195f, 215f, 235f, 255f, 280f, 310f };
+            { 0f, 120f, 135f, 155f, 175f, 215f, 215f, 235f, 285f, 280f, 345f };
 
         [MenuItem("Tools/Pitfall/Setup All Levels")]
         public static void BuildAll()

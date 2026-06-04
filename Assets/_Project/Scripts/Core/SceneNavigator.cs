@@ -14,6 +14,9 @@ namespace Pitfall.Core
     {
         public const string MainMenu = "MainMenu";
 
+        /// <summary>Steuerungs-/Tastenbelegungs-Screen (vom Hauptmenü erreichbar).</summary>
+        public const string Controls = "Controls";
+
         /// <summary>Anzahl der echten Spiel-Level (Level1 … Level{LevelCount}).</summary>
         public const int LevelCount = 10;
 

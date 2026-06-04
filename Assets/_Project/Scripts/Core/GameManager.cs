@@ -1,6 +1,7 @@
 using System.Collections;
 using Pitfall.Collectibles;
 using Pitfall.Player;
+using Pitfall.Visual;
 using Pitfall.World;
 using UnityEngine;
 
@@ -100,8 +101,28 @@ namespace Pitfall.Core
 
         private void HandleWon()
         {
-            Debug.Log("[GameManager] Gewonnen – alle Schätze gesammelt!");
+            Debug.Log("[GameManager] Gewonnen – Levelende erreicht!");
+            CelebrateWin();
             Halt();
+        }
+
+        /// <summary>Levelende-Feier: Konfetti + freudiger Jubelsprung des Spielers
+        /// (beide laufen in Echtzeit weiter, obwohl die Runde gleich eingefroren wird).</summary>
+        private void CelebrateWin()
+        {
+            if (player != null)
+            {
+                var anim = player.GetComponentInChildren<PlayerAnimator>();
+                if (anim != null)
+                    anim.Celebrate();
+            }
+
+            var confetti = FindFirstObjectByType<Confetti>();
+            if (confetti != null)
+            {
+                Vector3 origin = player != null ? player.transform.position : Vector3.zero;
+                confetti.Play(origin + Vector3.up * 0.5f);
+            }
         }
 
         /// <summary>Friert die Runde ein (Game-Over/Win-Bildschirm).</summary>

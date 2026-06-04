@@ -16,6 +16,8 @@ namespace Pitfall.UI
         [SerializeField] private Text scoreText;
         [SerializeField] private Text timeText;
         [SerializeField] private Text treasuresText;
+        [SerializeField] private Text levelText;
+        [SerializeField] private Text winScoreText;
         [SerializeField] private GameObject gameOverPanel;
         [SerializeField] private GameObject winPanel;
 
@@ -23,6 +25,14 @@ namespace Pitfall.UI
 
         private void Start()
         {
+            // Level-Nummer (aus dem Szenennamen abgeleitet) – statisch, kein Event nötig.
+            if (levelText != null)
+            {
+                int n = SceneNavigator.CurrentLevelNumber();
+                levelText.text = n > 0 ? $"Level {n}/{SceneNavigator.LevelCount}" : string.Empty;
+                levelText.gameObject.SetActive(n > 0);
+            }
+
             _session = gameManager != null ? gameManager.Session : null;
             if (_session == null)
                 return;
@@ -85,6 +95,13 @@ namespace Pitfall.UI
 
         private void ShowWin()
         {
+            if (winScoreText != null && _session != null)
+            {
+                int t = _session.TreasuresCollected, total = _session.TotalTreasures;
+                winScoreText.text = total > 0
+                    ? $"Punkte: {_session.Score}   ·   Schätze: {t}/{total}"
+                    : $"Punkte: {_session.Score}";
+            }
             if (winPanel != null) winPanel.SetActive(true);
         }
     }
