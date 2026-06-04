@@ -3,7 +3,8 @@
     "rootNamespace": "Pitfall.EditorTools",
     "references": [
         "Pitfall.Gameplay",
-        "Unity.Cinemachine"
+        "Unity.Cinemachine",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

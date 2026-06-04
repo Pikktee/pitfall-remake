@@ -2,7 +2,8 @@
     "name": "Pitfall.Gameplay",
     "rootNamespace": "Pitfall",
     "references": [
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -1,4 +1,5 @@
 using System.Collections;
+using Pitfall.Collectibles;
 using Pitfall.Player;
 using UnityEngine;
 
@@ -6,9 +7,9 @@ namespace Pitfall.Core
 {
     /// <summary>
     /// Verbindet den reinen <see cref="GameSession"/>-Zustand mit der Szene:
-    /// reagiert auf den Spielertod mit Leben-Abzug und Respawn bzw. Game-Over.
-    /// Das HUD (Anzeige von Leben/Score) folgt in einem späteren Meilenstein und
-    /// hängt sich an die <see cref="GameSession"/>-Events.
+    /// reagiert auf den Spielertod mit Leben-Abzug und Respawn, lässt den
+    /// Countdown-Timer laufen, bucht eingesammelte Schätze und hält die Runde bei
+    /// Game-Over/Win an. Das HUD hängt sich an die <see cref="GameSession"/>-Events.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -17,15 +18,27 @@ namespace Pitfall.Core
         [SerializeField] private Transform spawnPoint;
         [SerializeField] private int startingLives = 3;
         [SerializeField] private float respawnDelay = 1f;
+        [Tooltip("Startzeit des Countdowns in Sekunden (0 = kein Timer).")]
+        [SerializeField] private float startingTime = 0f;
+        [Tooltip("Bei Game-Over/Win die Zeit anhalten (HUD zeigt Panel) statt Endlos-Reset.")]
+        [SerializeField] private bool haltOnEnd = false;
 
         private GameSession _session;
         public GameSession Session => _session;
 
         private void Awake()
         {
-            _session = new GameSession(startingLives);
+            Time.timeScale = 1f; // evtl. hängengebliebenen Halt-Freeze zurücksetzen
+
+            var treasures = FindObjectsByType<Treasure>(FindObjectsSortMode.None);
+            _session = new GameSession(startingLives, startingTime, treasures.Length);
+
+            foreach (var treasure in treasures)
+                treasure.Collected += OnTreasureCollected;
+
             _session.LivesChanged += lives => Debug.Log($"[GameManager] Leben: {lives}");
-            _session.GameOver += () => Debug.Log("[GameManager] Game Over – neue Runde.");
+            _session.GameOver += HandleGameOver;
+            _session.Won += HandleWon;
         }
 
         private void OnEnable()
@@ -40,17 +53,50 @@ namespace Pitfall.Core
                 playerHealth.Died -= HandlePlayerDied;
         }
 
+        private void Update()
+        {
+            _session.Tick(Time.deltaTime);
+        }
+
+        private void OnTreasureCollected(Treasure treasure)
+        {
+            _session.CollectTreasure(treasure.Points);
+        }
+
         private void HandlePlayerDied()
         {
             bool gameOver = _session.LoseLife();
-            StartCoroutine(RespawnAfterDelay(gameOver));
+            if (gameOver)
+                return; // Ende übernimmt das GameOver-Event (Halt bzw. Reset-Loop).
+
+            StartCoroutine(RespawnAfterDelay(reset: false));
         }
 
-        private IEnumerator RespawnAfterDelay(bool gameOver)
+        private void HandleGameOver()
+        {
+            if (haltOnEnd)
+                Halt();
+            else
+                StartCoroutine(RespawnAfterDelay(reset: true)); // alter Endlos-Loop (M2–M4)
+        }
+
+        private void HandleWon()
+        {
+            Debug.Log("[GameManager] Gewonnen – alle Schätze gesammelt!");
+            Halt();
+        }
+
+        /// <summary>Friert die Runde ein (Game-Over/Win-Bildschirm).</summary>
+        private void Halt()
+        {
+            Time.timeScale = 0f;
+        }
+
+        private IEnumerator RespawnAfterDelay(bool reset)
         {
             yield return new WaitForSeconds(respawnDelay);
 
-            if (gameOver)
+            if (reset)
                 _session.Reset();
 
             Vector3 target = spawnPoint != null ? spawnPoint.position : Vector3.zero;
