@@ -29,9 +29,15 @@ namespace Pitfall.Player.States
                 _vine.Length, cfg.vineMinLength, cfg.swingDamping);
 
             Ctx.SetBodyKinematic(true);
+            _vine.SetRopeTip(Ctx.Position);
             // Einen evtl. gepufferten Sprung (vom Heransprung) verwerfen,
             // damit nicht im selben Moment wieder losgelassen wird.
             Ctx.ConsumeJumpBuffer();
+        }
+
+        public override void Exit()
+        {
+            _vine.ReleaseRope();
         }
 
         public override void Tick(float dt)
@@ -45,7 +51,10 @@ namespace Pitfall.Player.States
             PlayerMovementConfig cfg = Ctx.Config;
             float pump = Ctx.MoveInput * cfg.swingPumpAccel;
             _pendulum.Step(dt, cfg.vineGravity, pump);
-            Ctx.SetPosition(_pendulum.PositionFrom(_vine.PivotPosition));
+
+            Vector2 pos = _pendulum.PositionFrom(_vine.PivotPosition);
+            Ctx.SetPosition(pos);
+            _vine.SetRopeTip(pos);
         }
 
         private void Release(PlayerMovementConfig cfg)
