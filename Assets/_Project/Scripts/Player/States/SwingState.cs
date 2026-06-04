@@ -51,19 +51,36 @@ namespace Pitfall.Player.States
                 Release(Ctx.Config);
         }
 
+        // Anteil der Pump-Stärke beim Bremsen (Eingabe gegen die Bewegung).
+        private const float BrakeFactor = 0.6f;
+        // Apex-Totzone: nahe ω≈0 wird nicht gepumpt -> keine verschobene Ruhelage,
+        // kein Vorzeichen-Flackern am Umkehrpunkt.
+        private const float ApexDeadzone = 0.05f;
+
         public override void FixedTick(float dt)
         {
             PlayerMovementConfig cfg = Ctx.Config;
 
-            // Pumpen über ein Drehmoment in EINGABERICHTUNG. Im Takt mit dem
-            // Schwung (am Umkehrpunkt in die kommende Richtung "lehnen") baut die
-            // Amplitude auf; entgegen der Bewegung bremst. Die Stärke wird unter
-            // das Gravitations-Rückstellmoment bei maxSwingAngle begrenzt -> der
-            // Schwung kann nie am oberen Anschlag festkleben.
-            float gravityLimit = (cfg.vineGravity / _vine.Length)
-                                 * Mathf.Sin(cfg.maxSwingAngle * Mathf.Deg2Rad);
-            float pumpCap = 0.9f * gravityLimit;
-            float pump = Mathf.Clamp(Ctx.MoveInput * cfg.swingPumpAccel, -pumpCap, pumpCap);
+            // Tarzan-Bogen: ENERGIE-Pumpen statt konstantem Drehmoment.
+            //   Eingabe MIT der Bewegung  -> Energie zuführen (Tarzan tritt vor),
+            //   Eingabe GEGEN die Bewegung -> bremsen,
+            //   am Scheitelpunkt (ω≈0)     -> nichts (keine verschobene Ruhelage,
+            //                                  kein Festkleben oben).
+            // Eine gehaltene Richtung baut so asymmetrisch einen großen Bogen in
+            // diese Richtung auf. Begrenzt unter das Gravitations-Rückstellmoment
+            // bei maxSwingAngle -> kein Überschlag, keine Über-Beschleunigung.
+            float omega = _pendulum.AngularVelocity;
+            float pump = 0f;
+            if (Ctx.MoveInput != 0f && Mathf.Abs(omega) > ApexDeadzone)
+            {
+                bool withMotion = Mathf.Sign(Ctx.MoveInput) == Mathf.Sign(omega);
+                float strength = cfg.swingPumpAccel * (withMotion ? 1f : BrakeFactor);
+                pump = Mathf.Sign(omega) * (withMotion ? 1f : -1f) * strength;
+            }
+
+            float pumpCap = 0.9f * (cfg.vineGravity / _vine.Length)
+                            * Mathf.Sin(cfg.maxSwingAngle * Mathf.Deg2Rad);
+            pump = Mathf.Clamp(pump, -pumpCap, pumpCap);
 
             _pendulum.Step(dt, cfg.vineGravity, pump);
             Ctx.SetPosition(_pendulum.PositionFrom(_vine.PivotPosition));

@@ -45,12 +45,12 @@ namespace Pitfall.Player
         [Header("Vine / Swing")]
         [Tooltip("Effektive Gravitation für das Pendel beim Lianen-Schwingen.")]
         public float vineGravity = 18f;
-        [Tooltip("Dämpfung des Schwungs (0 = ungedämpft).")]
-        public float swingDamping = 0.2f;
-        [Tooltip("Pump-Drehmoment in Eingaberichtung. Im Takt mit dem Schwung pumpen baut Amplitude auf, dagegen bremst. Wird intern unter das Gravitations-Rückstellmoment begrenzt (kein Festkleben).")]
+        [Tooltip("Dämpfung des Schwungs (0 = ungedämpft). Niedrig = Tarzan segelt im Bogen, Impuls bleibt erhalten.")]
+        public float swingDamping = 0.06f;
+        [Tooltip("Pump-Stärke. Eingabe MIT der Bewegung führt Energie zu (Tarzan tritt vor), GEGEN die Bewegung bremst; am Scheitelpunkt null. Begrenzt unter das Gravitations-Rückstellmoment (kein Festkleben).")]
         public float swingPumpAccel = 2.5f;
-        [Tooltip("Multiplikator auf die Geschwindigkeit beim Loslassen.")]
-        public float swingReleaseBoost = 1.1f;
+        [Tooltip("Multiplikator auf die Geschwindigkeit beim Loslassen (knackiger Absprung).")]
+        public float swingReleaseBoost = 1.25f;
         [Range(20f, 170f)]
         [Tooltip("Maximaler Auslenkwinkel (Grad). Verhindert einen Überschlag.")]
         public float maxSwingAngle = 100f;
