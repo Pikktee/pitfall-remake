@@ -9,6 +9,8 @@ namespace Pitfall.EditorTools
         [MenuItem("Tools/Pitfall/Setup All Scenes")]
         public static void Build()
         {
+            // Globales Post-FX-Profil konfigurieren (greift in allen Szenen mit PP-Kamera).
+            PostFxSetup.Configure();
             // Mechanik-Playgrounds (Entwickler-Referenz)
             M1SceneSetup.Build();
             M2SceneSetup.Build();

@@ -4,6 +4,7 @@ using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace Pitfall.EditorTools
@@ -56,6 +57,9 @@ namespace Pitfall.EditorTools
             cam.orthographicSize = 6f;
             cam.backgroundColor = new Color(0.16f, 0.18f, 0.25f);
             cam.transform.position = new Vector3(0f, 2f, -10f);
+            // Post-Processing aktivieren -> das globale URP-Default-Volume-Profil greift
+            // (Bloom/ColorAdjustments/Vignette, konfiguriert in PostFxSetup).
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             cameraGo.AddComponent<CinemachineBrain>();
             // Ohne AudioListener gibt es keine Audioausgabe; AddComponent<Camera>()
             // legt ihn (anders als das GameObject-Menü) NICHT automatisch an.
