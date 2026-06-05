@@ -180,47 +180,52 @@ namespace Pitfall.EditorTools
         /// </summary>
         public static Sprite Player() => Make("player", 64, 64, 64f, c =>
         {
-            // ----- Grundformen in Mid-Tönen (rund) -----
-            // Beine + Stiefel
-            c.Ellipse(26, 14, 6f, 9f, P.PantsMid);
-            c.Ellipse(38, 14, 6f, 9f, P.PantsMid);
-            c.Ellipse(26, 7, 6.5f, 4.5f, P.BootMid);
-            c.Ellipse(38, 7, 6.5f, 4.5f, P.BootMid);
-            // Arme + Hände (neben dem Körper)
-            c.Ellipse(15, 30, 4.5f, 8f, P.ShirtMid);
-            c.Ellipse(49, 30, 4.5f, 8f, P.ShirtMid);
-            c.Disc(13, 23, 3.6f, P.SkinMid);
-            c.Disc(51, 23, 3.6f, P.SkinMid);
-            // Oberkörper (rundes Hemd) + Hals
-            c.Ellipse(32, 30, 15f, 13f, P.ShirtMid);
-            c.Rect(28, 39, 36, 43, P.SkinMid);
-            // Großer runder Kopf
-            c.Disc(32, 48, 11f, P.SkinMid);
+            // ----- Beine: zwei klar getrennte Säulen mit Lücke (Outline füllt den Spalt),
+            //       ragen deutlich unter dem Körper hervor -----
+            c.Rect(23f, 4f, 30f, 21f, P.PantsMid);     // linkes Bein
+            c.Rect(34f, 4f, 41f, 21f, P.PantsMid);     // rechtes Bein
+            c.Rect(23f, 6f, 25f, 20f, P.PantsLight);   // Bein-Licht links
+            c.Rect(39f, 6f, 41f, 20f, P.PantsShadow);  // Bein-Schatten rechts
+            // Stiefel: abgesetzt (dunkler), nach vorn ragend, mit hellerer Sohle
+            c.Rect(21f, 2f, 31f, 8f, P.BootMid);       // linker Stiefel (Fuß nach links/vorn)
+            c.Rect(33f, 2f, 43f, 8f, P.BootMid);       // rechter Stiefel
+            c.Rect(21f, 2f, 31f, 3f, P.BootLight);     // Sohle links
+            c.Rect(33f, 2f, 43f, 3f, P.BootLight);     // Sohle rechts
+
+            // ----- Arme + Hände (hinter dem Körper) -----
+            c.Ellipse(15f, 31f, 4.5f, 8f, P.ShirtMid);
+            c.Ellipse(49f, 31f, 4.5f, 8f, P.ShirtMid);
+            c.Disc(13f, 24f, 3.6f, P.SkinMid);
+            c.Disc(51f, 24f, 3.6f, P.SkinMid);
+
+            // ----- Oberkörper (rundes Hemd): sitzt klar auf den Beinen (Unterrand ~y20) -----
+            c.Ellipse(32f, 32f, 14f, 12f, P.ShirtMid);
+            c.Rect(28f, 42f, 36f, 46f, P.SkinMid);     // Hals
+            c.Disc(32f, 50f, 11f, P.SkinMid);          // großer runder Kopf
 
             // ----- Cel-Licht (oben-links) -----
-            c.Ellipse(27, 33, 9f, 8f, P.ShirtLight);
-            c.Disc(28, 51, 6.5f, P.SkinLight);
-            c.Ellipse(23, 16, 3.5f, 6f, P.PantsLight);
+            c.Ellipse(27f, 35f, 9f, 8f, P.ShirtLight);
+            c.Disc(28f, 53f, 6.5f, P.SkinLight);
 
             // ----- Cel-Schatten (unten-rechts) -----
-            c.Ellipse(39, 25, 8f, 7f, P.ShirtShadow);
-            c.Disc(37, 44, 5.5f, P.SkinShadow);
+            c.Ellipse(39f, 27f, 8f, 7f, P.ShirtShadow);
+            c.Disc(37f, 46f, 5.5f, P.SkinShadow);
 
             // ----- Gesicht: große Augen + Glanz -----
-            c.Disc(29, 49, 2.2f, P.Outline);
-            c.Disc(36, 49, 2.2f, P.Outline);
-            c.Disc(29.6f, 49.7f, 0.8f, P.White);
-            c.Disc(36.6f, 49.7f, 0.8f, P.White);
+            c.Disc(29f, 51f, 2.2f, P.Outline);
+            c.Disc(36f, 51f, 2.2f, P.Outline);
+            c.Disc(29.6f, 51.7f, 0.8f, P.White);
+            c.Disc(36.6f, 51.7f, 0.8f, P.White);
 
             // ----- Hut (Schlapphut) -----
-            c.Ellipse(32, 56, 17f, 3.6f, P.HatMid);   // Krempe
-            c.Ellipse(32, 60, 9f, 6f, P.HatMid);      // Krone
-            c.Ellipse(32, 57.5f, 9f, 1.4f, P.ShirtMid); // goldenes Hutband
-            c.Ellipse(28, 61, 4.5f, 4f, P.HatLight);  // Kronen-Licht
-            c.ShadeRect(33, 53, 50, 58, P.HatShadow, 0.5f); // Krempen-Schatten rechts
+            c.Ellipse(32f, 58f, 17f, 3.6f, P.HatMid);    // Krempe
+            c.Ellipse(32f, 61f, 9f, 5.5f, P.HatMid);     // Krone
+            c.Ellipse(32f, 59.5f, 9f, 1.4f, P.ShirtMid); // goldenes Hutband
+            c.Ellipse(28f, 62f, 4.5f, 3.5f, P.HatLight); // Kronen-Licht
+            c.ShadeRect(33f, 55f, 50f, 60f, P.HatShadow, 0.5f); // Krempen-Schatten rechts
 
             // ----- Stil-Finish -----
-            c.Grain(8, 4, 56, 62, new Color(0f, 0f, 0f), new Color(1f, 1f, 1f), 0.05f, 7);
+            c.Grain(8f, 2f, 56f, 63f, new Color(0f, 0f, 0f), new Color(1f, 1f, 1f), 0.05f, 7);
             c.RimLight(new Color(1f, 0.97f, 0.85f), 1); // zarte Sonnen-Lichtkante oben
             c.Outline(P.Outline, 2);                     // dicke Kontur
         });
