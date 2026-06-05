@@ -103,6 +103,23 @@ namespace Pitfall.EditorTools
             public static readonly Color FireDeep = new Color(0.62f, 0.13f, 0.08f);
             public static readonly Color Ember = new Color(0.46f, 0.16f, 0.07f);
             public static readonly Color EmberGlow = new Color(0.96f, 0.46f, 0.16f);
+
+            // Gegner-Ramps (sattes Setting, Lichtrichtung oben-links). Stachel/Augen = Danger.
+            public static readonly Color ScorpShadow = new Color(0.22f, 0.13f, 0.06f);
+            public static readonly Color ScorpMid = new Color(0.44f, 0.27f, 0.13f);
+            public static readonly Color ScorpLight = new Color(0.60f, 0.40f, 0.21f);
+            public static readonly Color SnakeShadow = new Color(0.13f, 0.34f, 0.16f);
+            public static readonly Color SnakeMid = new Color(0.30f, 0.62f, 0.27f);
+            public static readonly Color SnakeLight = new Color(0.52f, 0.82f, 0.38f);
+            public static readonly Color SnakeBelly = new Color(0.80f, 0.85f, 0.52f);
+            public static readonly Color BatShadow = new Color(0.10f, 0.07f, 0.16f);
+            public static readonly Color BatMid = new Color(0.22f, 0.14f, 0.30f);
+            public static readonly Color BatLight = new Color(0.38f, 0.27f, 0.48f);
+            public static readonly Color CrocShadow = new Color(0.11f, 0.28f, 0.15f);
+            public static readonly Color CrocMid = new Color(0.26f, 0.52f, 0.27f);
+            public static readonly Color CrocLight = new Color(0.44f, 0.70f, 0.36f);
+            public static readonly Color CrocBelly = new Color(0.78f, 0.82f, 0.50f);
+            public static readonly Color MawRed = new Color(0.72f, 0.13f, 0.16f);
         }
 
         // ---- Cache + Import-Infrastruktur ----
@@ -244,90 +261,250 @@ namespace Pitfall.EditorTools
             c.Speckle(0, 0, 31, 31, P.Wood, 0.05f, 37);
         });
 
-        /// <summary>Skorpion (zeigt nach rechts; Scorpion spiegelt per localScale.x).</summary>
-        public static Sprite Scorpion() => Make("scorpion", 40, 24, 24f, c =>
+        /// <summary>Anzahl der Krabbel-Frames des Skorpions.</summary>
+        public const int ScorpionFrameCount = 4;
+
+        /// <summary>
+        /// Skorpion (zeigt nach rechts; <c>Scorpion</c> spiegelt per localScale.x). M9-Stil:
+        /// 80×48 @ 48 px/Unit (verdoppelte Auflösung, exakt gleiche Welt-Größe 1.667×1),
+        /// runde Segmente, Cel-Shading, dicke Outline. <paramref name="frame"/> animiert
+        /// Beine/Schwanz/Scheren → echtes Krabbeln.
+        /// </summary>
+        public static Sprite Scorpion(int frame, int total) =>
+            Make("scorpion_" + frame, 80, 48, 48f, c => DrawScorpion(c, frame, total));
+
+        /// <summary>Rückwärtskompatibler Einzel-Frame.</summary>
+        public static Sprite Scorpion() => Scorpion(0, ScorpionFrameCount);
+
+        /// <summary>Alle Krabbel-Frames als Array (für den SpriteFrameAnimator).</summary>
+        public static Sprite[] ScorpionFrames()
         {
-            // Körper
-            c.Ellipse(17, 9, 9f, 4.5f, P.ScorpBody);
-            c.Ellipse(17, 9, 9f, 4.5f, P.ScorpBody);
-            c.Ellipse(12, 9, 4f, 3f, P.ScorpDark); // Segmentschatten
-            // Beine
+            var arr = new Sprite[ScorpionFrameCount];
+            for (int i = 0; i < ScorpionFrameCount; i++)
+                arr[i] = Scorpion(i, ScorpionFrameCount);
+            return arr;
+        }
+
+        private static void DrawScorpion(PixelCanvas c, int frame, int total)
+        {
+            float phase = (total > 0 ? (float)frame / total : 0f) * Mathf.PI * 2f;
+            float legSwing = Mathf.Sin(phase) * 3f;            // Beine vor/zurück
+            float tailLift = Mathf.Cos(phase) * 2.5f;          // Schwanz/Stachel auf-ab
+            float clawOpen = (Mathf.Sin(phase) * 0.5f + 0.5f) * 3f;
+
+            // Beine: 4 Paare mit Knick, deutlich unter dem Körper hervor (dunkel, dick).
             for (int i = 0; i < 4; i++)
-                c.Line(new Vector2(12 + i * 3, 6), new Vector2(11 + i * 3, 2), 1.2f, P.ScorpDark);
-            // Scheren vorn (rechts)
-            c.Triangle(new Vector2(26, 11), new Vector2(33, 13), new Vector2(33, 9), P.ScorpBody);
-            c.Triangle(new Vector2(26, 7), new Vector2(33, 9), new Vector2(33, 5), P.ScorpBody);
-            // Schwanz (nach hinten-oben gebogen) + roter Stachel
-            c.Disc(9, 12, 2.6f, P.ScorpBody);
-            c.Disc(7, 16, 2.2f, P.ScorpBody);
-            c.Disc(8, 20, 1.8f, P.ScorpBody);
-            c.Triangle(new Vector2(6, 21), new Vector2(10, 21), new Vector2(8, 24), P.Danger); // Stachel
-            c.Outline(P.Outline, 1);
-        });
-
-        /// <summary>Schlange (liegendes S; Kopf rechts mit rotem Auge).</summary>
-        public static Sprite Snake() => Make("snake", 48, 24, 24f, c =>
-        {
-            for (int x = 5; x <= 40; x++)
             {
-                float y = 12f + Mathf.Sin((x - 5) / 35f * Mathf.PI * 2f) * 5f;
-                c.Disc(x, y, 4.2f, P.SnakeBody);
+                float bx = 26f + i * 6f;
+                float sw = (i % 2 == 0) ? legSwing : -legSwing;
+                var knee = new Vector2(bx + sw * 0.6f, 9f);
+                c.Line(new Vector2(bx, 16f), knee, 2.8f, P.ScorpShadow);          // Oberschenkel
+                c.Line(knee, new Vector2(bx + sw, 2f), 2.4f, P.ScorpShadow);      // Unterschenkel zum Boden
             }
-            // Flecken
-            c.Speckle(5, 4, 40, 20, P.SnakeDark, 0.10f, 5);
-            // Kopf rechts
-            float hy = 12f + Mathf.Sin(35f / 35f * Mathf.PI * 2f) * 5f;
-            c.Triangle(new Vector2(40, hy - 4), new Vector2(40, hy + 4), new Vector2(47, hy), P.SnakeBody);
-            c.Rect(43, (int)hy + 1, 44, (int)hy + 2, P.Danger); // Auge
-            c.Line(new Vector2(47, hy), new Vector2(48, hy), 1f, P.Danger); // Zunge
-            c.Outline(P.Outline, 1);
-        });
 
-        /// <summary>Fledermaus (dunkle Silhouette, rote Augen). localScale=1 lassen (Bat staucht selbst).</summary>
-        public static Sprite Bat() => Make("bat", 32, 20, 22f, c =>
+            // Körper: straffe segmentierte Reihe (hinten schmal -> vorn breiter).
+            c.Ellipse(24f, 20f, 6f, 6.5f, P.ScorpMid);
+            c.Ellipse(31f, 20f, 7f, 7.5f, P.ScorpMid);
+            c.Ellipse(39f, 20f, 8f, 8.5f, P.ScorpMid);
+            c.Ellipse(48f, 20f, 9f, 8f, P.ScorpMid);   // Kopf/Panzer vorn
+            // Cel-Licht (oben-links) + Schatten (unten)
+            c.Ellipse(33f, 24f, 11f, 4f, P.ScorpLight);
+            c.ShadeRect(18f, 11f, 57f, 17f, P.ScorpShadow, 0.4f);
+            for (int sx = 27; sx <= 44; sx += 8)
+                c.Line(new Vector2(sx, 13f), new Vector2(sx, 27f), 1.4f, P.ScorpShadow);
+
+            // Arme + Scheren: über dünne Arme klar vom Körper abgesetzt, mit Klauenspalt.
+            c.Line(new Vector2(55f, 22f), new Vector2(64f, 27f + clawOpen), 2.4f, P.ScorpMid);
+            c.Line(new Vector2(55f, 18f), new Vector2(64f, 13f - clawOpen), 2.4f, P.ScorpMid);
+            // obere Schere
+            c.Ellipse(67f, 27f + clawOpen, 5.5f, 3.4f, P.ScorpMid);
+            c.Triangle(new Vector2(70f, 27f + clawOpen), new Vector2(75f, 29.5f + clawOpen),
+                new Vector2(75f, 24.5f + clawOpen), P.ScorpLight);
+            // untere Schere
+            c.Ellipse(67f, 13f - clawOpen, 5.5f, 3.4f, P.ScorpMid);
+            c.Triangle(new Vector2(70f, 13f - clawOpen), new Vector2(75f, 15.5f - clawOpen),
+                new Vector2(75f, 10.5f - clawOpen), P.ScorpLight);
+
+            // Schwanz hinten links, nach oben gebogen + roter Stachel.
+            c.Disc(20f, 24f, 4.5f, P.ScorpMid);
+            c.Disc(15f, 30f + tailLift, 4f, P.ScorpMid);
+            c.Disc(13f, 36f + tailLift, 3.5f, P.ScorpMid);
+            c.Disc(16f, 42f + tailLift, 3f, P.ScorpLight);
+            c.Triangle(new Vector2(14f, 44f + tailLift), new Vector2(19f, 44f + tailLift),
+                new Vector2(16.5f, 48f + tailLift), P.Danger);
+
+            // Augen am Kopf
+            c.Disc(50f, 22f, 1.6f, P.Outline);
+            c.Disc(50f, 18f, 1.6f, P.Outline);
+
+            c.Grain(14f, 2f, 74f, 30f, P.ScorpShadow, P.ScorpLight, 0.04f, 21 + frame);
+            c.Outline(P.Outline, 2);
+        }
+
+        /// <summary>Anzahl der Schlängel-Frames der Schlange.</summary>
+        public const int SnakeFrameCount = 4;
+
+        /// <summary>
+        /// Schlange (liegendes S; Kopf rechts mit rotem Auge + gespaltener Zunge). M9-Stil:
+        /// 96×48 @ 48 px/Unit (verdoppelte Auflösung, gleiche Welt-Größe 2×1), Cel-Shading,
+        /// dicke Outline. <paramref name="frame"/> lässt die S-Welle wandern (Schlängeln).
+        /// </summary>
+        public static Sprite Snake(int frame, int total) =>
+            Make("snake_" + frame, 96, 48, 48f, c => DrawSnake(c, frame, total));
+
+        /// <summary>Rückwärtskompatibler Einzel-Frame.</summary>
+        public static Sprite Snake() => Snake(0, SnakeFrameCount);
+
+        /// <summary>Alle Schlängel-Frames als Array (für den SpriteFrameAnimator).</summary>
+        public static Sprite[] SnakeFrames()
         {
-            c.Ellipse(16, 10, 3.2f, 5f, P.BatBody); // Körper
-            // Flügel
-            c.Triangle(new Vector2(16, 13), new Vector2(2, 17), new Vector2(5, 8), P.BatBody);
-            c.Triangle(new Vector2(16, 13), new Vector2(30, 17), new Vector2(27, 8), P.BatBody);
+            var arr = new Sprite[SnakeFrameCount];
+            for (int i = 0; i < SnakeFrameCount; i++)
+                arr[i] = Snake(i, SnakeFrameCount);
+            return arr;
+        }
+
+        private static void DrawSnake(PixelCanvas c, int frame, int total)
+        {
+            float shift = (total > 0 ? (float)frame / total : 0f) * Mathf.PI * 2f;
+
+            float Wave(float x) => 24f + Mathf.Sin((x - 8f) / 74f * Mathf.PI * 2.4f - shift) * 9f;
+
+            // Körper-Grundkette
+            for (float x = 8f; x <= 82f; x += 1.5f)
+                c.Disc(x, Wave(x), 7.5f, P.SnakeMid);
+            // Cel-Licht (nach oben versetzte, dünnere Kette)
+            for (float x = 8f; x <= 82f; x += 1.5f)
+                c.Disc(x, Wave(x) + 2.6f, 4f, P.SnakeLight);
+            // dunkle Rückenflecken
+            for (float x = 12f; x <= 78f; x += 8f)
+                c.Disc(x, Wave(x), 2.6f, P.SnakeShadow);
+
+            // Kopf rechts (größer) + Cel
+            float hy = Wave(82f);
+            c.Ellipse(86f, hy, 8f, 6.5f, P.SnakeMid);
+            c.Disc(84f, hy + 2f, 4f, P.SnakeLight);
+            // Auge (rot) + gespaltene Zunge
+            c.Disc(88f, hy + 1.5f, 1.9f, P.Danger);
+            c.Line(new Vector2(93f, hy), new Vector2(96f, hy + 2f), 1.3f, P.Danger);
+            c.Line(new Vector2(93f, hy), new Vector2(96f, hy - 2f), 1.3f, P.Danger);
+
+            c.Outline(P.Outline, 2);
+        }
+
+        /// <summary>Anzahl der Flügelschlag-Frames der Fledermaus.</summary>
+        public const int BatFrameCount = 4;
+
+        /// <summary>
+        /// Fledermaus (dunkle Silhouette, rote Augen). M9-Stil: 64×40 @ 44 px/Unit
+        /// (verdoppelte Auflösung, exakt gleiche Welt-Größe ~1.45×0.91), Cel-Shading,
+        /// dicke Outline. <paramref name="frame"/> animiert den Flügelschlag.
+        /// </summary>
+        public static Sprite Bat(int frame, int total) =>
+            Make("bat_" + frame, 64, 40, 44f, c => DrawBat(c, frame, total));
+
+        /// <summary>Rückwärtskompatibler Einzel-Frame.</summary>
+        public static Sprite Bat() => Bat(0, BatFrameCount);
+
+        /// <summary>Alle Flügelschlag-Frames als Array (für den SpriteFrameAnimator).</summary>
+        public static Sprite[] BatFrames()
+        {
+            var arr = new Sprite[BatFrameCount];
+            for (int i = 0; i < BatFrameCount; i++)
+                arr[i] = Bat(i, BatFrameCount);
+            return arr;
+        }
+
+        private static void DrawBat(PixelCanvas c, int frame, int total)
+        {
+            float phase = (total > 0 ? (float)frame / total : 0f) * Mathf.PI * 2f;
+            float flap = Mathf.Sin(phase);     // +1 Flügel oben, -1 unten
+            float tipY = 22f + flap * 11f;     // äußere Flügelspitze
+            float midY = 18f + flap * 5f;      // mittlere Membrankante
+
+            // Körper (rund) + Cel-Shading
+            c.Ellipse(32f, 15f, 5.5f, 7.5f, P.BatMid);
+            c.Disc(30f, 18f, 3.5f, P.BatLight);
+            c.ShadeRect(33f, 8f, 39f, 22f, P.BatShadow, 0.4f);
+
             // Ohren
-            c.Triangle(new Vector2(13, 14), new Vector2(15, 14), new Vector2(13, 18), P.BatBody);
-            c.Triangle(new Vector2(19, 14), new Vector2(17, 14), new Vector2(19, 18), P.BatBody);
-            // Augen
-            c.Rect(14, 10, 14, 10, P.Danger);
-            c.Rect(18, 10, 18, 10, P.Danger);
-            c.Outline(P.Outline, 1);
+            c.Triangle(new Vector2(28f, 20f), new Vector2(31f, 21f), new Vector2(28.5f, 26f), P.BatMid);
+            c.Triangle(new Vector2(36f, 20f), new Vector2(33f, 21f), new Vector2(35.5f, 26f), P.BatMid);
+
+            // Linker Flügel (Membran als Fächer von der Schulter; Spitze schlägt auf/ab)
+            c.Triangle(new Vector2(28f, 17f), new Vector2(3f, tipY), new Vector2(7f, midY - 4f), P.BatMid);
+            c.Triangle(new Vector2(28f, 17f), new Vector2(7f, midY - 4f), new Vector2(20f, midY), P.BatMid);
+            c.Triangle(new Vector2(28f, 17f), new Vector2(20f, midY), new Vector2(28f, 12f), P.BatMid);
+            // Rechter Flügel (um x=32 gespiegelt)
+            c.Triangle(new Vector2(36f, 17f), new Vector2(61f, tipY), new Vector2(57f, midY - 4f), P.BatMid);
+            c.Triangle(new Vector2(36f, 17f), new Vector2(57f, midY - 4f), new Vector2(44f, midY), P.BatMid);
+            c.Triangle(new Vector2(36f, 17f), new Vector2(44f, midY), new Vector2(36f, 12f), P.BatMid);
+            // Cel-Licht auf der linken oberen Membran
+            c.Triangle(new Vector2(28f, 17f), new Vector2(10f, tipY - 1f), new Vector2(18f, midY - 1f), P.BatLight);
+
+            // Augen (rot)
+            c.Disc(30f, 16f, 1.7f, P.Danger);
+            c.Disc(34f, 16f, 1.7f, P.Danger);
+
+            c.Grain(4f, 6f, 60f, 30f, P.BatShadow, P.BatLight, 0.035f, 31 + frame);
+            c.Outline(P.Outline, 2);
+        }
+
+        /// <summary>
+        /// Krokodil-Körper (zeigt nach rechts; Kopf rechts). M9-Stil: 128×56 @ 56 px/Unit
+        /// (verdoppelte Auflösung, gleiche Welt-Größe ~2.29×1), Cel-Shading (heller Bauch,
+        /// dunkler Rücken-Schatten), Rückenzacken, dicke Outline.
+        /// </summary>
+        public static Sprite CrocodileBody() => Make("croc_body", 128, 56, 56f, c =>
+        {
+            // Grundkörper (Rumpf + Kopf-Ellipse + Schnauze)
+            c.Rect(14f, 14f, 110f, 34f, P.CrocMid);
+            c.Ellipse(106f, 24f, 17f, 12f, P.CrocMid);
+            c.Rect(118f, 20f, 127f, 29f, P.CrocMid);     // Schnauze
+            // Schwanz links (spitz)
+            c.Triangle(new Vector2(14f, 16f), new Vector2(14f, 32f), new Vector2(1f, 24f), P.CrocMid);
+
+            // Cel: heller Bauch unten, helles Rückenband oben, Schatten unten-rechts
+            c.Rect(16f, 14f, 118f, 19f, P.CrocBelly);
+            c.Rect(20f, 30f, 96f, 34f, P.CrocLight);
+            c.ShadeRect(64f, 14f, 124f, 23f, P.CrocShadow, 0.32f);
+
+            // Rückenzacken (oben entlang des Rückens)
+            for (float x = 18f; x < 100f; x += 12f)
+                c.Triangle(new Vector2(x, 33f), new Vector2(x + 8f, 33f), new Vector2(x + 4f, 43f), P.CrocLight);
+
+            // Kurze Beine unten
+            c.Rect(30f, 6f, 42f, 15f, P.CrocShadow);
+            c.Rect(82f, 6f, 94f, 15f, P.CrocShadow);
+
+            // Augenhöcker + rotes Auge, Nasenloch
+            c.Disc(104f, 37f, 5f, P.CrocMid);
+            c.Disc(104f, 38f, 2.3f, P.Danger);
+            c.Disc(125f, 27f, 1.6f, P.CrocShadow);
+
+            c.Grain(6f, 8f, 122f, 40f, P.CrocShadow, P.CrocLight, 0.04f, 41);
+            c.Outline(P.Outline, 2);
         });
 
-        /// <summary>Krokodil-Körper (zeigt nach rechts; Kopf rechts).</summary>
-        public static Sprite CrocodileBody() => Make("croc_body", 64, 28, 28f, c =>
+        /// <summary>
+        /// Krokodil-Maul (rote Höhle + weiße Zähne); nur in der Tötungsphase sichtbar.
+        /// M9-Stil: 48×48 @ 56 px/Unit (gleiche Welt-Größe ~0.857²), dicke Outline.
+        /// </summary>
+        public static Sprite CrocodileMouth() => Make("croc_mouth", 48, 48, 56f, c =>
         {
-            c.RectVGradient(4, 6, 58, 18, P.CrocBody, P.CrocDark);
-            c.Ellipse(56, 12, 8f, 7f, P.CrocBody); // Kopf rechts
-            // Schwanz links
-            c.Triangle(new Vector2(4, 8), new Vector2(4, 16), new Vector2(-2, 12), P.CrocBody);
-            // Rückenzacken
-            for (int x = 10; x < 54; x += 7)
-                c.Triangle(new Vector2(x, 18), new Vector2(x + 5, 18), new Vector2(x + 2, 23), P.CrocDark);
-            // Augenhöcker
-            c.Disc(54, 19, 2.5f, P.CrocBody);
-            c.Rect(54, 19, 54, 19, P.Danger);
-            c.Outline(P.Outline, 1);
-        });
-
-        /// <summary>Krokodil-Maul (rot + Zähne); nur in der Tötungsphase sichtbar.</summary>
-        public static Sprite CrocodileMouth() => Make("croc_mouth", 24, 24, 28f, c =>
-        {
-            c.Triangle(new Vector2(2, 12), new Vector2(22, 20), new Vector2(22, 12), P.Danger); // oben
-            c.Triangle(new Vector2(2, 12), new Vector2(22, 12), new Vector2(22, 4), P.Danger);  // unten
-            // Zähne
-            for (int i = 0; i < 4; i++)
+            // Offene Maulhöhle (rot, keilförmig)
+            c.Triangle(new Vector2(4f, 24f), new Vector2(45f, 41f), new Vector2(45f, 24f), P.MawRed);
+            c.Triangle(new Vector2(4f, 24f), new Vector2(45f, 24f), new Vector2(45f, 7f), P.MawRed);
+            // dunkler Rachen hinten
+            c.Disc(11f, 24f, 6f, new Color(0.40f, 0.06f, 0.08f));
+            // Zähne oben (nach unten) + unten (nach oben)
+            for (int i = 0; i < 6; i++)
             {
-                int x = 6 + i * 4;
-                c.Triangle(new Vector2(x, 12), new Vector2(x + 3, 12), new Vector2(x + 1, 9), P.Teeth);
-                c.Triangle(new Vector2(x, 12), new Vector2(x + 3, 12), new Vector2(x + 1, 15), P.Teeth);
+                float x = 11f + i * 5.5f;
+                c.Triangle(new Vector2(x, 30f), new Vector2(x + 4f, 30f), new Vector2(x + 2f, 24f), P.Teeth);
+                c.Triangle(new Vector2(x, 18f), new Vector2(x + 4f, 18f), new Vector2(x + 2f, 24f), P.Teeth);
             }
-            c.Outline(P.Outline, 1);
+            c.Outline(P.Outline, 2);
         });
 
         /// <summary>Anzahl der lodernden Flammen-Frames für die Loop-Animation.</summary>

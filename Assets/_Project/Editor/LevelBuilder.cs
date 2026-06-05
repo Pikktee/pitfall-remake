@@ -110,6 +110,9 @@ namespace Pitfall.EditorTools
             rb.bodyType = RigidbodyType2D.Kinematic;
             var col = sr.gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true; col.size = new Vector2(1.3f, 0.6f);
+            // Krabbel-Frame-Animation (läuft parallel zum Scuttle/Facing des Scorpion-Skripts).
+            var anim = sr.gameObject.AddComponent<Pitfall.Visual.SpriteFrameAnimator>();
+            anim.EditorConfigure(PlaceholderArt.ScorpionFrames(), null, 8f, ping: false, unscaled: false, autoPlay: true);
             var s = sr.gameObject.AddComponent<Pitfall.Hazards.Scorpion>();
             var so = new SerializedObject(s);
             so.FindProperty("speed").floatValue = 2.5f + Level * 0.2f;
@@ -126,6 +129,9 @@ namespace Pitfall.EditorTools
             rb.bodyType = RigidbodyType2D.Kinematic;
             var col = sr.gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true; col.size = new Vector2(1.6f, 0.6f);
+            // Schlängel-Frame-Animation (läuft parallel zum Sway des Snake-Skripts).
+            var anim = sr.gameObject.AddComponent<Pitfall.Visual.SpriteFrameAnimator>();
+            anim.EditorConfigure(PlaceholderArt.SnakeFrames(), null, 5f, ping: false, unscaled: false, autoPlay: true);
             var s = sr.gameObject.AddComponent<Pitfall.Hazards.Snake>();
             var so = new SerializedObject(s);
             so.FindProperty("swayDegrees").floatValue = 10f;
@@ -232,6 +238,9 @@ namespace Pitfall.EditorTools
             rb.bodyType = RigidbodyType2D.Kinematic;
             var col = sr.gameObject.AddComponent<BoxCollider2D>();
             col.isTrigger = true; col.size = new Vector2(1.0f, 0.6f);
+            // Flügelschlag-Frame-Animation (Bat.cs spiegelt nur noch die Blickrichtung).
+            var anim = sr.gameObject.AddComponent<Pitfall.Visual.SpriteFrameAnimator>();
+            anim.EditorConfigure(PlaceholderArt.BatFrames(), null, 10f, ping: false, unscaled: false, autoPlay: true);
             var bat = sr.gameObject.AddComponent<Pitfall.Hazards.Bat>();
             var so = new SerializedObject(bat);
             so.FindProperty("speed").floatValue = speed;

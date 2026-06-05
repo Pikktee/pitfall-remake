@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: b34ca78729f424a8cb34a69935478bfd
+guid: 1d157d27074444836af9305362f51e46
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8688392260014441854
-    second: snake_0
+      213: -141866960946447201
+    second: bat_2_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -51,7 +51,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 24
+  spritePixelsToUnits: 44
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -113,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: snake_0
+      name: bat_2_0
       rect:
         serializedVersion: 2
         x: 0
-        y: 1
-        width: 48
-        height: 23
+        y: 5
+        width: 64
+        height: 24
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 28af598c541ac6780800000000000000
-      internalID: -8688392260014441854
+      spriteID: f9c3c6b20ccf70ef0800000000000000
+      internalID: -141866960946447201
       vertices: []
       indices: 
       edges: []
@@ -148,7 +148,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      snake_0: -8688392260014441854
+      bat_2_0: -141866960946447201
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

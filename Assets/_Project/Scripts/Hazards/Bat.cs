@@ -28,10 +28,6 @@ namespace Pitfall.Hazards
         [Tooltip("Start-Phasenversatz (Sekunden), damit mehrere Fledermäuse versetzt fliegen.")]
         [SerializeField] private float startPhase = 0f;
 
-        [Header("Optik")]
-        [Tooltip("Flügelschlag-Geschwindigkeit (Y-Stauchung).")]
-        [SerializeField] private float flapSpeed = 14f;
-
         private Rigidbody2D _body;
         private float _t;
         private float _baseY;
@@ -72,10 +68,9 @@ namespace Pitfall.Hazards
 
         private void Update()
         {
-            // Flügelschlag: Y leicht stauchen, X-Vorzeichen = Blickrichtung. Beide
-            // Achsen unabhängig, daher kein Konflikt zwischen Flattern und Facing.
-            float flap = 0.65f + 0.35f * Mathf.Abs(Mathf.Cos(Time.time * flapSpeed));
-            transform.localScale = new Vector3(_baseScale.x * _facing, _baseScale.y * flap, _baseScale.z);
+            // Flügelschlag kommt jetzt aus der Sprite-Frame-Animation; hier nur die
+            // Blickrichtung spiegeln (X-Vorzeichen, unabhängig von der Animation).
+            transform.localScale = new Vector3(_baseScale.x * _facing, _baseScale.y, _baseScale.z);
         }
     }
 }
