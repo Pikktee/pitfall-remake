@@ -717,30 +717,37 @@ namespace Pitfall.EditorTools
                 }
         }, FilterMode.Bilinear);
 
-        /// <summary>Weiße runde Sonnen-/Mondscheibe mit weichem Halo (wird getönt).</summary>
-        public static Sprite Disc() => Make("disc", 48, 48, 48f, c =>
+        /// <summary>Weiße runde Sonnen-/Mondscheibe mit weichem mehrstufigem Halo (wird getönt).
+        /// M9-Stil: 64px @64 (gleiche Welt-Größe), Bilinear für glatte Kanten.</summary>
+        public static Sprite Disc() => Make("disc", 64, 64, 64f, c =>
         {
-            c.Disc(24, 24, 22f, new Color(1f, 1f, 1f, 0.25f)); // Halo
-            c.Disc(24, 24, 14f, Color.white);
-        });
+            c.Disc(32f, 32f, 30f, new Color(1f, 1f, 1f, 0.16f)); // äußerer Halo
+            c.Disc(32f, 32f, 24f, new Color(1f, 1f, 1f, 0.38f)); // mittlerer Halo
+            c.Disc(32f, 32f, 18f, Color.white);                  // Kern
+        }, FilterMode.Bilinear);
 
-        /// <summary>Weiße runde Hügel-/Kronen-Silhouette (wird je Ebene getönt).</summary>
-        public static Sprite Blob() => Make("blob", 64, 48, 16f, c =>
+        /// <summary>Weiße runde Hügel-/Kronen-Silhouette (wird je Ebene getönt + stark skaliert).
+        /// M9-Stil: 128×96 @32 (gleiche Welt-Basis 4×3), rundere knubbelige Form, Bilinear für
+        /// glatte Kanten bei Skalierung. Reine Form (Tönung) – keine Outline.</summary>
+        public static Sprite Blob() => Make("blob", 128, 96, 32f, c =>
         {
-            c.Disc(20, 18, 18f, Color.white);
-            c.Disc(40, 22, 22f, Color.white);
-            c.Disc(54, 16, 14f, Color.white);
-            c.Rect(0, 0, 63, 16, Color.white); // flache Basis
-        });
+            c.Rect(0f, 0f, 127f, 34f, Color.white);  // flache Basis
+            c.Disc(22f, 32f, 24f, Color.white);
+            c.Disc(48f, 40f, 36f, Color.white);
+            c.Disc(80f, 46f, 42f, Color.white);
+            c.Disc(108f, 32f, 26f, Color.white);
+        }, FilterMode.Bilinear);
 
-        /// <summary>Weiße Baum-Silhouette (Stamm + Krone), wird getönt.</summary>
-        public static Sprite Tree() => Make("tree", 48, 80, 16f, c =>
+        /// <summary>Weiße Baum-Silhouette (Stamm + rundliche Krone), wird getönt.
+        /// M9-Stil: 96×160 @32 (gleiche Welt-Größe 3×5), Bilinear.</summary>
+        public static Sprite Tree() => Make("tree", 96, 160, 32f, c =>
         {
-            c.Rect(21, 0, 27, 42, Color.white); // Stamm
-            c.Disc(24, 56, 20f, Color.white);   // Krone
-            c.Disc(12, 50, 12f, Color.white);
-            c.Disc(36, 50, 12f, Color.white);
-        });
+            c.Rect(42f, 0f, 54f, 90f, Color.white);   // Stamm
+            c.Disc(48f, 118f, 40f, Color.white);       // Hauptkrone
+            c.Disc(24f, 102f, 26f, Color.white);
+            c.Disc(72f, 102f, 26f, Color.white);
+            c.Disc(48f, 142f, 28f, Color.white);
+        }, FilterMode.Bilinear);
 
         /// <summary>Weißes Blatt-Dreieck (Vordergrund-Rahmen), wird dunkel getönt.</summary>
         public static Sprite Leaf() => Make("leaf", 48, 48, 16f, c =>
