@@ -120,6 +120,21 @@ namespace Pitfall.EditorTools
             public static readonly Color CrocLight = new Color(0.44f, 0.70f, 0.36f);
             public static readonly Color CrocBelly = new Color(0.78f, 0.82f, 0.50f);
             public static readonly Color MawRed = new Color(0.72f, 0.13f, 0.16f);
+
+            // Umwelt-Ramps (Boden/Fels/Stein/Holz/Gold) – satt, kontrastreich.
+            public static readonly Color GrassShadow = new Color(0.20f, 0.42f, 0.16f);
+            public static readonly Color GrassMid = new Color(0.34f, 0.64f, 0.24f);
+            public static readonly Color GrassHi = new Color(0.54f, 0.84f, 0.34f);
+            public static readonly Color DirtShadow = new Color(0.22f, 0.14f, 0.08f);
+            public static readonly Color DirtMid = new Color(0.46f, 0.31f, 0.18f);
+            public static readonly Color DirtHi = new Color(0.60f, 0.44f, 0.27f);
+            public static readonly Color StoneShadow = new Color(0.34f, 0.37f, 0.40f);
+            public static readonly Color StoneMid = new Color(0.56f, 0.60f, 0.63f);
+            public static readonly Color StoneHi = new Color(0.74f, 0.78f, 0.80f);
+            public static readonly Color WoodShadow = new Color(0.30f, 0.20f, 0.10f);
+            public static readonly Color WoodMid = new Color(0.52f, 0.36f, 0.20f);
+            public static readonly Color WoodHi = new Color(0.70f, 0.52f, 0.31f);
+            public static readonly Color GoldHi = new Color(1f, 0.96f, 0.66f);
         }
 
         // ---- Cache + Import-Infrastruktur ----
@@ -210,55 +225,78 @@ namespace Pitfall.EditorTools
             c.Outline(P.Outline, 2);                     // dicke Kontur
         });
 
-        /// <summary>Schatz (goldene Edelstein-Raute).</summary>
-        public static Sprite Treasure() => Make("treasure", 28, 28, 28f, c =>
+        /// <summary>Schatz (goldene Edelstein-Raute). M9-Stil: 56px @56 (gleiche Welt-Größe),
+        /// facettiertes Cel-Shading (obere Hälfte hell, untere dunkel), Glanzpunkt, dicke Outline.</summary>
+        public static Sprite Treasure() => Make("treasure", 56, 56, 56f, c =>
         {
-            var top = new Vector2(14, 26);
-            var bottom = new Vector2(14, 2);
-            var left = new Vector2(3, 16);
-            var right = new Vector2(25, 16);
+            var top = new Vector2(28f, 50f);
+            var bottom = new Vector2(28f, 6f);
+            var left = new Vector2(6f, 30f);
+            var right = new Vector2(50f, 30f);
+            var center = new Vector2(28f, 30f);
+            // Grundraute
             c.Triangle(top, right, bottom, P.Gold);
             c.Triangle(top, bottom, left, P.Gold);
-            // untere Facetten dunkler
-            c.Triangle(left, right, bottom, P.GoldDark);
-            // Glanz oben links
-            c.Triangle(top, new Vector2(8, 19), left, P.GoldShine);
-            c.Outline(P.Outline, 1);
+            // untere Facetten dunkler (Cel-Schatten)
+            c.Triangle(left, center, bottom, P.GoldDark);
+            c.Triangle(right, center, bottom, P.GoldDark);
+            // obere Facetten heller (Cel-Licht)
+            c.Triangle(top, center, left, P.GoldShine);
+            c.Triangle(top, center, right, P.GoldHi);
+            // Tafel-Glanz
+            c.Disc(20f, 40f, 3f, P.White);
+            c.Outline(P.Outline, 2);
         });
 
-        /// <summary>Extra-Leben (rosa Herz mit weißem Ring + Gold-Outline). 32x32, damit
-        /// der Ring an den Rändern nicht clippt; PPU 32 -> weiterhin ~1x1 Welteinheit.</summary>
-        public static Sprite Heart() => Make("heart", 32, 32, 32f, c =>
+        /// <summary>Extra-Leben (rosa Herz mit weißem Ring + Gold-Outline). M9-Stil: 64px @64
+        /// (gleiche Welt-Größe), Cel-Licht/-Schatten, Glanzpunkt; Ring clippt nicht.</summary>
+        public static Sprite Heart() => Make("heart", 64, 64, 64f, c =>
         {
-            c.Disc(11, 20, 6.5f, P.Heart);
-            c.Disc(21, 20, 6.5f, P.Heart);
-            c.Triangle(new Vector2(4, 20), new Vector2(28, 20), new Vector2(16, 4), P.Heart);
-            // Glanz
-            c.Disc(10, 22, 2.3f, P.HeartLight);
+            c.Disc(22f, 40f, 13f, P.Heart);
+            c.Disc(42f, 40f, 13f, P.Heart);
+            c.Triangle(new Vector2(8f, 40f), new Vector2(56f, 40f), new Vector2(32f, 8f), P.Heart);
+            // Cel-Schatten unten-rechts, Cel-Licht oben-links
+            c.ShadeRect(33f, 8f, 58f, 40f, new Color(0.80f, 0.28f, 0.48f), 0.32f);
+            c.Disc(20f, 44f, 6f, P.HeartLight);
+            c.Disc(18f, 46f, 3f, P.White); // Glanzpunkt
             // weißer Ring + Gold-Außenlinie
-            c.Outline(P.White, 2);
-            c.Outline(P.Gold, 1);
+            c.Outline(P.White, 3);
+            c.Outline(P.Gold, 2);
         });
 
-        /// <summary>Bodenkachel: Gras-Oberkante + Erde. Reine Horizontalbänder, damit
-        /// sie sich beim Strecken (localScale) ohne hässliche Streifen verhält.</summary>
-        public static Sprite GroundTile() => Make("ground", 32, 32, 32f, c =>
+        /// <summary>
+        /// Bodenkachel: Gras-Oberkante + Erde. M9-Stil: 64px @64, Cel-Schichten. Bewusst nur
+        /// HORIZONTALE Bänder + Körnung (keine vertikalen Features, keine seitlichen Outlines),
+        /// damit sie sich beim Strecken (localScale.x) ohne Streifen verhält – die Körnung wird
+        /// zu Erdschicht-Schlieren.
+        /// </summary>
+        public static Sprite GroundTile() => Make("ground", 64, 64, 64f, c =>
         {
-            c.RectVGradient(0, 0, 31, 22, P.DirtDark, P.Dirt); // Erde, unten dunkler
-            // dünne, weiche Erdtextur (horizontal -> beim Strecken Schlieren = Erdschichten)
-            c.Speckle(0, 2, 31, 20, P.DirtDark, 0.08f, 11);
-            // Gras-Band oben mit Übergangskante
-            c.Rect(0, 22, 31, 23, P.GrassBlade); // dunkler Übergang Erde->Gras
-            c.RectVGradient(0, 24, 31, 31, P.Grass, P.GrassLight);
-            c.Rect(0, 0, 31, 0, P.Outline); // dunkle Unterkante
+            // Erde (unten) – Cel-Schichten
+            c.Rect(0f, 0f, 63f, 47f, P.DirtMid);
+            c.Rect(0f, 0f, 63f, 8f, P.DirtShadow);   // dunkle Basis
+            c.Rect(0f, 26f, 63f, 34f, P.DirtHi);     // helle Erdschicht
+            c.Rect(0f, 41f, 63f, 45f, P.DirtShadow); // dunkles Band
+            c.Grain(0f, 2f, 63f, 46f, P.DirtShadow, P.DirtHi, 0.08f, 11);
+            // Übergang Erde -> Gras
+            c.Rect(0f, 47f, 63f, 50f, P.GrassShadow);
+            // Gras (oben) – Cel
+            c.Rect(0f, 50f, 63f, 63f, P.GrassMid);
+            c.Rect(0f, 56f, 63f, 60f, P.GrassHi);    // helles Gras-Band
+            c.Grain(0f, 50f, 63f, 62f, P.GrassShadow, P.GrassHi, 0.07f, 12);
+            c.Rect(0f, 62f, 63f, 63f, P.GrassHi);    // heller Saum an der begehbaren Oberkante
+            c.Rect(0f, 0f, 63f, 1f, P.Outline);      // dunkle Unterkante
         });
 
-        /// <summary>Fels/Wand-Kachel (Untergrund, in beide Richtungen streckbar).</summary>
-        public static Sprite RockTile() => Make("rock", 32, 32, 32f, c =>
+        /// <summary>
+        /// Fels/Wand-Kachel (Untergrund, in BEIDE Richtungen streckbar). Daher nur körnige
+        /// Textur ohne geformte Features (sonst Verzerrung) – dunkler als die Oberflächen-Erde.
+        /// </summary>
+        public static Sprite RockTile() => Make("rock", 64, 64, 64f, c =>
         {
-            c.RectVGradient(0, 0, 31, 31, P.DirtDark, new Color(0.34f, 0.24f, 0.15f));
-            c.Speckle(0, 0, 31, 31, P.Outline, 0.08f, 31);
-            c.Speckle(0, 0, 31, 31, P.Wood, 0.05f, 37);
+            c.Rect(0f, 0f, 63f, 63f, P.DirtShadow);
+            c.Grain(0f, 0f, 63f, 63f, P.Outline, P.DirtMid, 0.12f, 31);
+            c.Grain(0f, 0f, 63f, 63f, P.DirtShadow, P.DirtHi, 0.06f, 37);
         });
 
         /// <summary>Anzahl der Krabbel-Frames des Skorpions.</summary>
@@ -579,45 +617,64 @@ namespace Pitfall.EditorTools
             c.Grain(bx - 18f, 16f, bx + 18f, tipY, P.FireDeep, P.FireCore, 0.05f, 13 + frame);
         }
 
-        /// <summary>Teer-Oberfläche (~1×0.8; in X gestreckt). Dunkel, absorbiert Licht.</summary>
-        public static Sprite TarSurface() => Make("tar", 32, 26, 32f, c =>
+        /// <summary>Teer-Oberfläche (~1×0.8; in X gestreckt). M9-Stil: 64×52 @64 (gleiche
+        /// Welt-Größe). Wie der Boden nur horizontale Bänder + organische Blasen, KEINE
+        /// seitliche Outline (wird gestreckt). Dunkel, mit hellem Oberflächen-Saum.</summary>
+        public static Sprite TarSurface() => Make("tar", 64, 52, 64f, c =>
         {
-            c.RectVGradient(0, 0, 31, 25, P.Tar, P.TarTop);
-            c.Disc(8, 16, 4f, new Color(0.20f, 0.15f, 0.10f));
-            c.Disc(22, 13, 5f, new Color(0.20f, 0.15f, 0.10f));
-            c.Rect(7, 18, 7, 18, P.White); // Blasen-Glanz
-            c.Rect(21, 16, 21, 16, P.White);
-            c.Speckle(0, 8, 31, 25, P.TarSheen, 0.05f, 13);
+            c.Rect(0f, 0f, 63f, 51f, P.Tar);
+            c.Rect(0f, 42f, 63f, 51f, P.TarTop);            // helleres oberes Band
+            // organische Blasen (beim Strecken zu breiten Blasen -> ok)
+            c.Disc(16f, 32f, 7f, new Color(0.20f, 0.15f, 0.10f));
+            c.Disc(45f, 26f, 9f, new Color(0.20f, 0.15f, 0.10f));
+            c.Disc(14f, 36f, 2f, P.TarSheen);               // Glanz
+            c.Disc(43f, 31f, 2.5f, P.TarSheen);
+            c.Grain(0f, 14f, 63f, 50f, P.Tar, P.TarSheen, 0.05f, 13);
+            c.Rect(0f, 50f, 63f, 51f, P.TarSheen);          // heller Oberflächen-Saum
         });
 
-        /// <summary>Rollender Baumstamm (Stirnholz mit Jahresringen) ~1×1.</summary>
-        public static Sprite Log() => Make("log", 40, 40, 40f, c =>
+        /// <summary>Rollender Baumstamm (Stirnholz mit Jahresringen) ~1×1. M9-Stil: 80px @80
+        /// (gleiche Welt-Größe), Cel-Ringe + radiale Maserung (macht den Spin sichtbar), Outline.</summary>
+        public static Sprite Log() => Make("log", 80, 80, 80f, c =>
         {
-            c.Disc(20, 20, 18f, P.Wood);
-            c.Disc(20, 20, 13f, P.WoodLight);
-            c.Disc(20, 20, 9f, P.Wood);
-            c.Disc(20, 20, 5f, P.WoodLight);
-            c.Disc(20, 20, 2.2f, P.WoodDark);
-            // radiale Maserung (macht den Spin sichtbar)
-            c.Line(new Vector2(20, 20), new Vector2(20, 38), 1f, P.WoodDark);
-            c.Line(new Vector2(20, 20), new Vector2(36, 28), 1f, P.WoodDark);
-            c.Outline(P.Outline, 1);
+            c.Disc(40f, 40f, 36f, P.WoodMid);
+            c.Disc(40f, 40f, 27f, P.WoodHi);
+            c.Disc(40f, 40f, 19f, P.WoodMid);
+            c.Disc(40f, 40f, 11f, P.WoodHi);
+            c.Disc(40f, 40f, 5f, P.WoodShadow);
+            // Cel-Schatten unten-rechts (Volumen)
+            c.ShadeRect(40f, 4f, 76f, 40f, P.WoodShadow, 0.22f);
+            // radiale Maserung -> sichtbare Rotation
+            c.Line(new Vector2(40f, 40f), new Vector2(40f, 76f), 2.4f, P.WoodShadow);
+            c.Line(new Vector2(40f, 40f), new Vector2(72f, 56f), 2.4f, P.WoodShadow);
+            c.Line(new Vector2(40f, 40f), new Vector2(56f, 12f), 2.4f, P.WoodShadow);
+            c.Outline(P.Outline, 2);
         });
 
-        /// <summary>Levelziel: Stein-Tempeltor mit goldener Glyphe.</summary>
-        public static Sprite ExitTotem() => Make("exit_totem", 48, 64, 32f, c =>
+        /// <summary>Levelziel: Stein-Tempeltor mit goldener Glyphe. M9-Stil: 96×128 @64
+        /// (gleiche Welt-Größe 1.5×2), Cel-Shading (Licht links, Schatten rechts), Fugen,
+        /// leuchtende Glyphe, dicke Outline.</summary>
+        public static Sprite ExitTotem() => Make("exit_totem", 96, 128, 64f, c =>
         {
-            c.Disc(24, 50, 21f, P.StoneDark); // Bogen-Dom
-            c.RectVGradient(4, 2, 44, 50, P.Stone, P.StoneDark);
-            // Durchgang
-            c.Rect(16, 2, 32, 46, new Color(0.10f, 0.08f, 0.05f));
-            c.Disc(24, 46, 8f, new Color(0.10f, 0.08f, 0.05f));
-            // goldene Glyphe
-            c.Triangle(new Vector2(24, 38), new Vector2(30, 30), new Vector2(18, 30), P.Gold);
-            c.Triangle(new Vector2(24, 22), new Vector2(30, 30), new Vector2(18, 30), P.Gold);
-            // Stein-Fugen
-            c.Rect(4, 24, 44, 24, P.StoneDark);
-            c.Outline(P.Outline, 1);
+            // Stein-Torbogen
+            c.Disc(48f, 98f, 42f, P.StoneShadow);          // Bogen-Dom (dunkel)
+            c.Rect(8f, 4f, 88f, 98f, P.StoneMid);
+            c.Disc(48f, 98f, 36f, P.StoneMid);
+            // Cel-Licht (links) + Schatten (rechts)
+            c.Rect(8f, 4f, 30f, 98f, P.StoneHi);
+            c.ShadeRect(58f, 4f, 88f, 100f, P.StoneShadow, 0.32f);
+            // Durchgang (dunkel)
+            c.Rect(32f, 4f, 64f, 90f, new Color(0.08f, 0.06f, 0.05f));
+            c.Disc(48f, 90f, 16f, new Color(0.08f, 0.06f, 0.05f));
+            // leuchtende goldene Glyphe (Doppel-Dreieck)
+            c.Triangle(new Vector2(48f, 74f), new Vector2(60f, 58f), new Vector2(36f, 58f), P.Gold);
+            c.Triangle(new Vector2(48f, 42f), new Vector2(60f, 58f), new Vector2(36f, 58f), P.GoldHi);
+            c.Disc(48f, 58f, 3f, P.White);
+            // Stein-Fugen (horizontal)
+            c.Rect(8f, 46f, 88f, 48f, P.StoneShadow);
+            c.Rect(8f, 70f, 88f, 72f, P.StoneShadow);
+            c.Grain(8f, 4f, 88f, 98f, P.StoneShadow, P.StoneHi, 0.05f, 41);
+            c.Outline(P.Outline, 2);
         });
 
         // ================= HINTERGRUND-SPRITES =================
