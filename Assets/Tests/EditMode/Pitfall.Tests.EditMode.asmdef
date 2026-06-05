@@ -3,6 +3,7 @@
     "rootNamespace": "Pitfall.Tests",
     "references": [
         "Pitfall.Gameplay",
+        "Pitfall.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

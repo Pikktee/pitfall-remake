@@ -80,3 +80,6 @@ crashlytics-build.properties
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Lokale Planungs-Dokumente (nicht versioniert)
+/docs/plans/

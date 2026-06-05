@@ -161,12 +161,20 @@ namespace Pitfall.EditorTools
             var flame = NewSprite(go.transform, "Flame", new Vector2(x, 1f), PlaceholderArt.Flame(), 5);
             flame.transform.localScale = Vector3.one; // Sprite ist bereits 1x2
 
+            // Frame-Animator: lodernde Frames als Loop, Glut als Ruhe-Sprite. Die Sprite-
+            // Arrays sind Asset-Referenzen -> per direkter Feldzuweisung (EditorConfigure)
+            // setzen, da SerializedObject-Asset-Refs den Batch-Mode-SaveScene nicht überleben.
+            var anim = flame.gameObject.AddComponent<Pitfall.Visual.SpriteFrameAnimator>();
+            anim.EditorConfigure(PlaceholderArt.FlameFrames(), PlaceholderArt.FlameEmber(),
+                12f, ping: false, unscaled: false, autoPlay: false);
+
             var fire = go.AddComponent<Pitfall.Hazards.Fire>();
             var so = new SerializedObject(fire);
             so.FindProperty("activeDuration").floatValue = activeDur;
             so.FindProperty("inactiveDuration").floatValue = inactiveDur;
             so.FindProperty("startActive").boolValue = false;
-            so.FindProperty("flame").objectReferenceValue = flame; // Szenen-Ref ist ok
+            so.FindProperty("flame").objectReferenceValue = flame;        // Szenen-Ref ist ok
+            so.FindProperty("flameAnimator").objectReferenceValue = anim; // Szenen-Ref ist ok
             so.FindProperty("activeColor").colorValue = Color.white;             // voller Flammen-Sprite
             so.FindProperty("emberColor").colorValue = new Color(0.45f, 0.18f, 0.08f);
             so.ApplyModifiedPropertiesWithoutUndo();

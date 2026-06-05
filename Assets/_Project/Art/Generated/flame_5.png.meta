@@ -1,10 +1,13 @@
 fileFormatVersion: 2
-guid: cf88014af1a2b42d0ab1fab92042cdfb
+guid: 44b352d1d2d91490683e03d5ceb06d93
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 4987901684691990599
-    second: flame_0
+      213: 8149184873544182228
+    second: flame_5_0
+  - first:
+      213: 6113995074580369009
+    second: flame_5_1
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -51,7 +54,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 24
+  spritePixelsToUnits: 64
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -113,13 +116,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: flame_0
+      name: flame_5_0
       rect:
         serializedVersion: 2
-        x: 1
-        y: 0
-        width: 23
-        height: 46
+        x: 28
+        y: 110
+        width: 7
+        height: 7
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +131,30 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 74873aab726983540800000000000000
-      internalID: 4987901684691990599
+      spriteID: 4d9669c5778b71170800000000000000
+      internalID: 8149184873544182228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: flame_5_1
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 7
+        width: 35
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17ec9d2802649d450800000000000000
+      internalID: 6113995074580369009
       vertices: []
       indices: 
       edges: []
@@ -148,7 +173,8 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      flame_0: 4987901684691990599
+      flame_5_0: 8149184873544182228
+      flame_5_1: 6113995074580369009
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

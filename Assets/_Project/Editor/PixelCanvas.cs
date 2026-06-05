@@ -228,6 +228,111 @@ namespace Pitfall.EditorTools
             return mask[y * W + x];
         }
 
+        // ---- Stil-Helfer (Isaac/Brotato-Look: Cel-Shading, Rim-Light, Körnung, Glüh) ----
+
+        /// <summary>
+        /// Radialer Farbverlauf (Mitte → Rand) mit weicher ~1px-Kante. Für Glüh-/Feuerkerne
+        /// und runde Volumen-Akzente.
+        /// </summary>
+        public void RadialGradient(float cx, float cy, float r, Color inner, Color outer)
+        {
+            int xa = Mathf.FloorToInt(cx - r - 1);
+            int xb = Mathf.CeilToInt(cx + r + 1);
+            int ya = Mathf.FloorToInt(cy - r - 1);
+            int yb = Mathf.CeilToInt(cy + r + 1);
+            float rr = Mathf.Max(1e-4f, r);
+            for (int y = ya; y <= yb; y++)
+            {
+                for (int x = xa; x <= xb; x++)
+                {
+                    float dx = x - cx, dy = y - cy;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy) / rr; // 0 = Mitte, 1 = Rand
+                    if (d > 1f)
+                        continue;
+                    Color c = Color.Lerp(inner, outer, d);
+                    float cov = Mathf.Clamp01((1f - d) * rr + 0.5f);
+                    Blend(x, y, c, cov);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Zieht bereits <b>deckende</b> Pixel in einem Rechteck hart Richtung
+        /// <paramref name="target"/> (Cel-Schatten- bzw. -Lichtzone). Transparente Pixel
+        /// bleiben unberührt → harte Kante folgt der Form-Silhouette. <paramref name="strength"/>
+        /// 0..1 = wie weit zum Zielton gezogen wird.
+        /// </summary>
+        public void ShadeRect(float x0, float y0, float x1, float y1, Color target, float strength)
+        {
+            int xa = Mathf.FloorToInt(Mathf.Min(x0, x1));
+            int xb = Mathf.CeilToInt(Mathf.Max(x0, x1));
+            int ya = Mathf.FloorToInt(Mathf.Min(y0, y1));
+            int yb = Mathf.CeilToInt(Mathf.Max(y0, y1));
+            float k = Mathf.Clamp01(strength);
+            for (int y = Mathf.Max(0, ya); y <= Mathf.Min(H - 1, yb); y++)
+            {
+                for (int x = Mathf.Max(0, xa); x <= Mathf.Min(W - 1, xb); x++)
+                {
+                    int i = y * W + x;
+                    Color dst = _px[i];
+                    if (dst.a <= 0.5f)
+                        continue; // nur deckende Pixel einfärben
+                    _px[i] = new Color(
+                        Mathf.Lerp(dst.r, target.r, k),
+                        Mathf.Lerp(dst.g, target.g, k),
+                        Mathf.Lerp(dst.b, target.b, k),
+                        dst.a);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Färbt den/die oberste(n) deckenden Pixel jeder Spalte (Lichtkante oben) ein –
+        /// heller Cel-Saum, Gegenstück zu <see cref="Outline"/>. <b>Vor</b> der Outline
+        /// aufrufen, damit die dunkle Kontur darüber liegt.
+        /// </summary>
+        public void RimLight(Color color, int thickness = 1)
+        {
+            for (int x = 0; x < W; x++)
+            {
+                int painted = 0;
+                for (int y = H - 1; y >= 0 && painted < thickness; y--)
+                {
+                    int i = y * W + x;
+                    if (_px[i].a > 0.5f)
+                    {
+                        _px[i] = new Color(color.r, color.g, color.b, _px[i].a);
+                        painted++;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Streut zwei Töne (dunkel/hell) deterministisch in bereits deckende Pixel –
+        /// handgemalte „grungy" Textur (Isaac-Anmutung). Clippt auf Deckung.
+        /// </summary>
+        public void Grain(float x0, float y0, float x1, float y1, Color darkSpeck, Color lightSpeck,
+            float density, int seed)
+        {
+            int xa = Mathf.FloorToInt(Mathf.Min(x0, x1));
+            int xb = Mathf.CeilToInt(Mathf.Max(x0, x1));
+            int ya = Mathf.FloorToInt(Mathf.Min(y0, y1));
+            int yb = Mathf.CeilToInt(Mathf.Max(y0, y1));
+            float half = Mathf.Clamp01(density) * 0.5f;
+            for (int y = ya; y <= yb; y++)
+                for (int x = xa; x <= xb; x++)
+                {
+                    if (GetAlphaSafe(x, y).a <= 0.5f)
+                        continue;
+                    float h = Hash01(x, y, seed);
+                    if (h < half)
+                        Blend(x, y, darkSpeck, 0.5f);
+                    else if (h > 1f - half)
+                        Blend(x, y, lightSpeck, 0.45f);
+                }
+        }
+
         public static float Hash01(int x, int y, int seed)
         {
             unchecked
